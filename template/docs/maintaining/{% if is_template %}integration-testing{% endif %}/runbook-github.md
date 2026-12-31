@@ -104,6 +104,25 @@ update.
     It finds the newest run's Repo B from its local clone, and every check prints `[PASS]`. See
     [Automated Checks](automated-checks.md#github) for what it checks.
 
+## Python Repo
+
+A Standard copy at `HEAD`, with `zensical_target: GitHub Pages`, a CLI,
+`free_threading_support: 2 - Beta`, and an API reference page. Repos A and B are Template
+projects, which don't render the Python package, so this one has its own run. It doesn't publish
+to PyPI; see [Automated Checks](automated-checks.md#python) for what it checks.
+
+- [ ] Start the run:
+
+    ```sh title="In this template's clone"
+    mise run integration-test-python
+    ```
+
+    To create the repo under another user or organization you can create repos in, add
+    `--owner <user-or-org>`.
+
+- [ ] When it finishes, its summary says "all checks passed". If a check failed, see
+  [When a Check Fails](index.md#when-a-check-fails).
+
 ## Cleaning Up
 
 - [ ] Delete the test repos, and confirm when it asks:
@@ -115,3 +134,11 @@ update.
     It deletes every integration-test repo under this repo's owner, and their local clones,
     including any left by a run that stopped partway. If the run used `--owner`, add the same
     `--owner <user-or-org>` here.
+
+- [ ] Delete the Python repo, and confirm when it asks:
+
+    ```sh title="In this template's clone"
+    mise run integration-test-python-cleanup
+    ```
+
+    If the run used `--owner`, add the same `--owner <user-or-org>` here.
