@@ -50,6 +50,7 @@ A Standard project is a Python package, named by [`package_name`](template-quest
 - Tests via [pytest](https://docs.pytest.org/) (`mise run test`), which PR Validation runs, in parallel, on each Python minor version that `pyproject.toml`'s `Programming Language :: Python :: 3.X` classifiers list. Monthly Maintenance keeps that list to the versions python.org maintains, per [endoflife.date](https://endoflife.date/python), that `requires-python` allows, and `requires-python`'s lower bound to the oldest of them. When a version is released, it opens a PR that adds it to the classifiers; when one reaches its end of life, the PR drops it and raises `requires-python` past it. On Azure DevOps it also notifies `APPRISE_URL`. PR Validation warns when `requires-python` allows a version older than every listed one. A new project starts with every maintained version listed, and `requires-python` at the oldest
 - Type checking via [ty](https://github.com/astral-sh/ty) (`mise run type-check`), on each commit that changes Python and in every PR Validation run
 - With releases, Knope bumps the version in `pyproject.toml` and `uv.lock` along with the changelog
+- With [`publish_to_pypi`](template-questions.md#publish_to_pypi-yes-no), publishing to [PyPI](https://pypi.org/) on each release, prereleases included, and of a development build of each push to `main` to [TestPyPI](https://test.pypi.org/), through trusted publishing, with no stored token; see [Releasing](../maintaining/releasing.md#publishing-to-pypi)
 
 ## Repository Management
 

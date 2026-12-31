@@ -105,3 +105,51 @@ gh release verify
 
 Pass a tag, such as `gh release verify v1.2.0`, to check an older one.
 {%- endif %}
+{%- if (is_template and covers_github) or publish_to_pypi %}
+
+## Publishing to PyPI
+
+{% if is_template %}With [`publish_to_pypi`](../reference/template-questions.md#publish_to_pypi-yes-no), each{% else %}Each{% endif %} release, prereleases and maintenance lines' included,
+publishes the package to [PyPI](https://pypi.org/): the release workflow dispatches "Release
+(Auto): Publish to PyPI" on the release's tag, which builds the package at the tag's version
+and uploads it with a [PEP 740](https://peps.python.org/pep-0740/) attestation. Each push to
+`main` publishes a development build to [TestPyPI](https://test.pypi.org/), versioned past the
+last release (`1.2.3` builds as `1.2.4.dev<run number>`).
+{%- if is_template %}
+
+To install the newest one, set the package's name, the `name` in `pyproject.toml`:
+
+```sh
+PACKAGE=<package>
+```
+
+Then run:
+
+```sh
+pip install --pre --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ "$PACKAGE"
+```
+{%- else %} To install the newest one:
+
+```sh
+pip install --pre --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ {{ package_name }}
+```
+{%- endif %}
+
+Both upload through [trusted publishing](https://docs.pypi.org/trusted-publishers/): PyPI
+accepts a short-lived token from GitHub's OIDC provider in place of a stored API token. Each
+index's trusted publisher names its workflow and an environment, `pypi` or `testpypi`, which
+`.github/settings.yml` limits to `v*` tags and `main`. Until a project adds them, each upload
+fails with `invalid-publisher`. To add them, on
+[PyPI](https://pypi.org/manage/account/publishing/) and on
+[TestPyPI](https://test.pypi.org/manage/account/publishing/), add a pending publisher with:
+
+| Field | PyPI | TestPyPI |
+| --- | --- | --- |
+| PyPI Project Name | the `name` in `pyproject.toml` | the same |
+| Owner and Repository name | this repo's | the same |
+| Workflow name | `release-auto-publishpypi.yml` | `release-auto-publishtestpypi.yml` |
+| Environment name | `pypi` | `testpypi` |
+
+The first upload creates the project. If one fails, run "Release (Auto): Publish to PyPI" from
+the Actions tab on the release's tag (**Use workflow from > Tags**) to publish it again.
+{%- endif %}

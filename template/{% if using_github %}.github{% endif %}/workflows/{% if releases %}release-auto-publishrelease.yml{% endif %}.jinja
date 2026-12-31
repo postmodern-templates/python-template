@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-{%- if zensical_ghpages %}
+{%- if zensical_ghpages or publish_to_pypi %}
       actions: write
 {%- endif %}
     steps:
@@ -52,6 +52,18 @@ jobs:
           fi
         env:
           GH_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
+{%- if publish_to_pypi %}
+      - name: Trigger PyPI Publish
+        shell: bash
+        # A release the default GITHUB_TOKEN creates fires no `release` event, so this
+        # dispatches release-auto-publishpypi.yml on the release's tag, which Knope
+        # created through the API.
+        run: |
+          version=$(mise x -- jq -r .version .config/knope-current-version.json)
+          mise x -- gh workflow run release-auto-publishpypi.yml --ref "v$version"
+        env:
+          GH_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
+{%- endif %}
 {%- if zensical_ghpages %}
       - name: Trigger Docs Release Deploy
         shell: bash
