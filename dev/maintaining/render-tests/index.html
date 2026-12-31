@@ -1780,7 +1780,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_ci_tests_every_maintained_python</code></td>
-<td>PR Validation tests each Python version <code>pyproject.toml</code>'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires <code>python-tests-passed</code>, which gathers the matrix's results</td>
+<td>PR Validation tests each Python version <code>pyproject.toml</code>'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires <code>python-tests-passed</code>, which gathers the matrix's results, and with <code>code_coverage</code> the job summary shows the coverage report</td>
 </tr>
 <tr>
 <td><code>test_python_versions_maintained</code></td>
@@ -1840,7 +1840,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_starter_project_passes_its_checks</code></td>
-<td>The starter package locks with uv, passes its tests (writing <code>coverage.xml</code>) and ty, its command and <code>python -m</code> run, <code>check_dist.py</code> builds a wheel that passes the tests and runs the command, its <code>uv.lock</code> matches Knope's regex, and <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date</td>
+<td>The starter package locks with uv, passes its tests through the <code>test</code> task (writing <code>coverage.xml</code> with branch coverage) and ty, its command and <code>python -m</code> run, <code>check_dist.py</code> builds a wheel that passes the tests and runs the command, its <code>uv.lock</code> matches Knope's regex, and <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date</td>
 </tr>
 </tbody>
 </table>
