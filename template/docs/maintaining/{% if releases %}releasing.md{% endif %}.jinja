@@ -111,8 +111,9 @@ Pass a tag, such as `gh release verify v1.2.0`, to check an older one.
 
 {% if is_template %}With [`publish_to_pypi`](../reference/template-questions.md#publish_to_pypi-yes-no), each{% else %}Each{% endif %} release, prereleases and maintenance lines' included,
 publishes the package to [PyPI](https://pypi.org/): the release workflow dispatches "Release
-(Auto): Publish to PyPI" on the release's tag, which builds the package at the tag's version
-and uploads it with a [PEP 740](https://peps.python.org/pep-0740/) attestation. Each push to
+(Auto): Publish to PyPI" on the release's tag, which builds the package at the tag's version,
+runs the tests against the built wheel (`mise run test-dist`), and uploads it with a
+[PEP 740](https://peps.python.org/pep-0740/) attestation. Each push to
 `main` publishes a development build to [TestPyPI](https://test.pypi.org/), versioned past the
 last release (`1.2.3` builds as `1.2.4.dev<run number>`).
 {%- if is_template %}
