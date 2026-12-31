@@ -35,7 +35,7 @@ Optionally (via [`agent_instructions`](template-questions.md#agent_instructions-
 
 ### Code Coverage Reporting
 
-Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR validation publishes a Cobertura `coverage.xml` from the repo root to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. In a Standard project, [pytest-cov](https://github.com/pytest-dev/pytest-cov) writes it on every test run; a Template project's own test command has to produce it.
+Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR validation publishes a Cobertura `coverage.xml` from the repo root to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. In a Standard project, `mise run test` writes it through [pytest-cov](https://github.com/pytest-dev/pytest-cov), measuring branch coverage, and on GitHub the job summary shows the coverage report; a Template project's own test command has to produce it.
 
 ### Azure Key Vault Secrets
 

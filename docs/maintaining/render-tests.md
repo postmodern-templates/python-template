@@ -72,7 +72,7 @@ Checks the Python package that Standard projects get.
 | Test | Checks |
 | --- | --- |
 | `test_package_layout` | `pyproject.toml` names the package by `package_name`, and `src/` holds it, with `py.typed`, under its import name; uv resolves only releases at least 7 days old, and pytest runs in strict mode with warnings as errors |
-| `test_ci_tests_every_maintained_python` | PR Validation tests each Python version `pyproject.toml`'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires `python-tests-passed`, which gathers the matrix's results |
+| `test_ci_tests_every_maintained_python` | PR Validation tests each Python version `pyproject.toml`'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires `python-tests-passed`, which gathers the matrix's results, and with `code_coverage` the job summary shows the coverage report |
 | `test_python_versions_maintained` | `python_versions.py` supports each maintained Python 3 minor that `requires-python` allows, across its specifier forms, given fixed endoflife.date data |
 | `test_python_versions_rejects_unknown_specifier` | `python_versions.py` fails on a `requires-python` form it can't read |
 | `test_python_versions_ci_output` | `python_versions.py` writes GitHub's JSON list output and Azure Pipelines' matrix variable |
@@ -87,7 +87,7 @@ Checks the Python package that Standard projects get.
 | `test_cli_layout` | A project that answers yes to `cli` gets cyclopts, a command named for the package's normalized name, `__main__.py`, and `tests/test_cli.py`; one that answers no has no runtime dependencies or command |
 | `test_pypi_publishing` | A public GitHub Standard project with releases publishes to PyPI from a release tag and to TestPyPI from `main`: each upload job alone gets an OIDC token, in an environment `settings.yml` limits to `v*` tags or `main`, each build runs `mise run test-dist` before upload, and both release paths dispatch the PyPI workflow; every other project, and one that answers no to `publish_to_pypi`, gets none of it |
 | `test_template_projects_get_no_package` | A Template project gets no `pyproject.toml` or `src/` |
-| `test_starter_project_passes_its_checks` | The starter package locks with uv, passes its tests (writing `coverage.xml`) and ty, its command and `python -m` run, `check_dist.py` builds a wheel that passes the tests and runs the command, its `uv.lock` matches Knope's regex, and `python_versions.py --update` leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date |
+| `test_starter_project_passes_its_checks` | The starter package locks with uv, passes its tests through the `test` task (writing `coverage.xml` with branch coverage) and ty, its command and `python -m` run, `check_dist.py` builds a wheel that passes the tests and runs the command, its `uv.lock` matches Knope's regex, and `python_versions.py --update` leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date |
 
 ## `tests/test_validators.py`
 
