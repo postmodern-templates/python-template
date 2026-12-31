@@ -75,7 +75,7 @@ Checks the Python package that Standard projects get.
 
 | Test | Checks |
 | --- | --- |
-| `test_package_layout` | `pyproject.toml` names the package by `package_name`, and `src/` holds it, with `py.typed`, under its import name; uv resolves only releases at least 7 days old |
+| `test_package_layout` | `pyproject.toml` names the package by `package_name`, and `src/` holds it, with `py.typed`, under its import name; uv resolves only releases at least 7 days old, and pytest runs in strict mode with warnings as errors |
 | `test_ci_tests_every_maintained_python` | PR Validation tests each Python version `pyproject.toml`'s classifiers list, in a matrix, offline and with no version pinned{% if covers_github %}; on GitHub, branch protection requires `python-tests-passed`, which gathers the matrix's results{% endif %} |
 | `test_python_versions_maintained` | `python_versions.py` supports each maintained Python 3 minor that `requires-python` allows, across its specifier forms, given fixed endoflife.date data |
 | `test_python_versions_rejects_unknown_specifier` | `python_versions.py` fails on a `requires-python` form it can't read |
