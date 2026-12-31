@@ -1823,6 +1823,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A release bumps <code>pyproject.toml</code> and the project's own entry in <code>uv.lock</code>, by its normalized name</td>
 </tr>
 <tr>
+<td><code>test_project_urls</code></td>
+<td>A GitHub project's <code>pyproject.toml</code> lists its changelog, docs, issues, and source under PEP 753's well-known labels, with its GitHub Pages site as the homepage; an Azure DevOps project lists none</td>
+</tr>
+<tr>
 <td><code>test_cli_layout</code></td>
 <td>A project that answers yes to <code>cli</code> gets cyclopts, a command named for the package's normalized name, <code>__main__.py</code>, and <code>tests/test_cli.py</code>; one that answers no has no runtime dependencies or command</td>
 </tr>
