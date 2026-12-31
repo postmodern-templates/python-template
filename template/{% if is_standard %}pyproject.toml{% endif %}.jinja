@@ -1,0 +1,52 @@
+[project]
+name = "{{ package_name }}"
+{#- Knope bumps the version on each release; current_knope_version keeps an update from
+    resetting it. #}
+version = "{{ current_knope_version or '0.0.0' }}"
+description = "{{ project_description }}"
+readme = "README.md"
+{#- A copy raises this to the oldest maintained Python, and lists each maintained one
+    in the classifiers; offline, both stay as they are here. #}
+requires-python = ">=3.11"
+{%- if using_mit %}
+license = "MIT"
+license-files = ["LICENSE"]
+{%- endif %}
+authors = [{ name = "{{ author_name }}" }]
+# The 3.X entries list the Python versions PR Validation tests. Monthly Maintenance opens
+# a PR when python.org starts or stops maintaining one, which also keeps requires-python's
+# lower bound at the oldest; see scripts/python_versions.py.
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+{%- if code_coverage %}
+  "pytest-cov==7.1.0",
+{%- endif %}
+  "ty==1.5.0",
+]
+
+[build-system]
+requires = ["uv_build==0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest]
+{%- if code_coverage %}
+# Writes the Cobertura coverage.xml that CI publishes.
+addopts = ["--cov={{ package_import_name }}", "--cov-report=xml", "--cov-report=term"]
+{%- endif %}
+cache_dir = ".cache/pytest"
+testpaths = ["tests"]
+
+[tool.ty.src]
+# scripts/ holds the parent template's tooling, which it checks itself.
+include = ["src", "tests"]

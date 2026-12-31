@@ -31,6 +31,9 @@ parameters:
 {%- endif %}
       - renovate
       - repo_health_check
+{%- if is_standard %}
+      - python_versions
+{%- endif %}
 
 variables:
   CI: true
@@ -275,6 +278,95 @@ jobs:
               APPRISE_URL: $(APPRISE_URL)
               GITHUB_COM_TOKEN: $(GITHUB_COM_TOKEN)
             displayName: Notify of Abandoned Dependencies
+
+{%- if is_standard %}
+
+  # Opens or updates a PR when python.org starts or stops maintaining a Python version
+  # that requires-python allows, raising requires-python past each one it stops, and
+  # notifies APPRISE_URL; see scripts/python_versions.py.
+  - {% raw %}${{ if in(parameters.job, 'all', 'python_versions') }}{% endraw %}:
+      - job: python_versions
+        timeoutInMinutes: 15
+        displayName: Python Versions Update
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+          - name: APPRISE_URL
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_APPRISE_URL, 'APPRISE-URL') }}{% endraw %})
+          - name: GITHUB_COM_TOKEN
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %})
+{%- endif %}
+        steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+              serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
+              secrets:
+                APPRISE_URL: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_APPRISE_URL, 'APPRISE-URL') }}{% endraw %}
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
+          - pwsh: |
+              $Secrets = @("APPRISE_URL")
+              $MissingSecret = $False
+              foreach ($Secret in $Secrets) {
+                if (!([Environment]::GetEnvironmentVariable($Secret)) -or ([Environment]::GetEnvironmentVariable($Secret) -eq "`$($Secret)")) {
+                  Write-Host -Object "[error]Required Pipeline variable '$Secret' is not set! Please add it in Pipelines settings."
+                  $MissingSecret = $True
+                }
+              }
+              if ($MissingSecret) {
+                throw "Erroring as one or more required secrets are missing!"
+              }
+            env:
+              APPRISE_URL: $(APPRISE_URL)
+            displayName: Validate Secrets Exist
+          - checkout: self
+            persistCredentials: true
+          - template: templates/setup-mise.yml
+          - bash: mise x -- python scripts/python_versions.py --update --pr-dir "$(Agent.TempDirectory)/pr"
+            displayName: Update Supported Python Versions
+          - bash: |
+              if git diff --quiet -- pyproject.toml; then
+                echo "pyproject.toml already lists every maintained Python version."
+                exit 0
+              fi
+              if git fetch --quiet origin "$BRANCH" 2>/dev/null && git diff --quiet FETCH_HEAD -- pyproject.toml; then
+                echo "The PR's branch already has this change."
+                exit 0
+              fi
+              git config user.email "azuredevops@microsoft.com"
+              git config user.name "Azure DevOps"
+              title=$(cat "$PR_DIR/title.txt")
+              body=$(cat "$PR_DIR/body.md")
+              git switch --quiet --create "$BRANCH"
+              git commit --quiet --all --message "$title"
+              git push --force origin "$BRANCH"
+              # Unpinned, as in the release pipeline: Renovate can't track Azure CLI
+              # extensions.
+              az extension add --name azure-devops
+              az devops configure --defaults organization="$SYSTEM_COLLECTIONURI" project="$SYSTEM_TEAMPROJECTID"
+              pr=$(az repos pr list --repository "$BUILD_REPOSITORY_NAME" --source-branch "$BRANCH" --target-branch main \
+                --status active --query "[0].pullRequestId" -o tsv)
+              if [ -n "$pr" ]; then
+                az repos pr update --id "$pr" --title "$title" --description "$body" > /dev/null
+                action=updated
+              else
+                pr=$(az repos pr create --repository "$BUILD_REPOSITORY_NAME" --source-branch "$BRANCH" --target-branch main \
+                  --title "$title" --description "$body" --query pullRequestId -o tsv)
+                action=opened
+              fi
+              url="${SYSTEM_COLLECTIONURI}${SYSTEM_TEAMPROJECTID}/_git/${BUILD_REPOSITORY_NAME}/pullrequest/$pr"
+              mise x -- apprise -i html -t "[$BUILD_REPOSITORY_NAME] Supported Python Versions Changed" \
+                -b "Monthly Maintenance $action a PR for the Python versions python.org maintains: <a href=\"$url\">$title</a>" \
+                "$APPRISE_URL"
+            env:
+              AZURE_DEVOPS_EXT_PAT: $(System.AccessToken)
+              APPRISE_URL: $(APPRISE_URL)
+              BRANCH: maint/python-versions
+              PR_DIR: $(Agent.TempDirectory)/pr
+            displayName: Open or Update the PR and Notify
+{%- endif %}
 
   - {% raw %}${{ if in(parameters.job, 'all', 'repo_health_check') }}{% endraw %}:
       - job: repo_health_check

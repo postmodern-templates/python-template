@@ -29,6 +29,11 @@ PYTEST_ADDOPTS = "-o cache_dir=.cache/pytest -n auto --dist loadgroup"
 {%- if using_ruff %}
 RUFF_CACHE_DIR = ".cache/ruff"
 {%- endif %}
+{%- if is_standard %}
+# uv runs the project on mise's Python pin, the same locally and in CI, instead of a
+# Python it manages itself.
+UV_NO_MANAGED_PYTHON = "true"
+{%- endif %}
 
 [tasks.copier-update]
 # Runs the newest Copier against the parent template's newest release, or, with
@@ -125,6 +130,19 @@ trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"]
 # terminal to gh-infra for its prompt.
 raw = true
 run = "gh-infra apply .github/settings.yml"
+{%- endif %}
+{%- if is_standard %}
+
+[tasks.test]
+run = "uv run --locked pytest"
+
+[tasks.test-all]
+# Runs the tests on every Python version pyproject.toml's classifiers list, as PR
+# Validation does, downloading each one through uv.
+run = "python scripts/python_versions.py --test"
+
+[tasks.type-check]
+run = "uv run --locked ty check"
 {%- endif %}
 {%- if is_template %}
 

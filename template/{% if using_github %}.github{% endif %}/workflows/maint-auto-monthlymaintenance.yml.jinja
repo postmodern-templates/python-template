@@ -16,6 +16,9 @@ on:
 {%- endif %}
           - repo_health_check
           - abandoned_dependencies
+{%- if is_standard %}
+          - python_versions
+{%- endif %}
 
 env:
   MISE_ENV: ci
@@ -266,6 +269,70 @@ jobs:
             exit 1
           fi
 {%- endraw %}
+{%- if is_standard %}
+  # Opens or updates a PR when python.org starts or stops maintaining a Python version
+  # that requires-python allows, raising requires-python past each one it stops; see
+  # scripts/python_versions.py.
+  python-versions:
+    if: github.event_name == 'schedule' || contains(fromJSON('["all", "python_versions"]'), inputs.job)
+    name: Python Versions Update
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # Pushes the PR's branch
+      pull-requests: write # Opens or updates the PR
+      actions: write # Approves PR Validation's run on it
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          version: 2026.12.15 # jdx/mise
+      - name: Update Supported Python Versions
+        shell: bash
+        run: mise x -- python scripts/python_versions.py --update --pr-dir "$RUNNER_TEMP/pr"
+      - name: Open or Update the PR
+        shell: bash
+        env:
+          GH_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
+          BRANCH: maint/python-versions
+        run: |
+          if git diff --quiet -- pyproject.toml; then
+            echo "pyproject.toml already lists every maintained Python version."
+            exit 0
+          fi
+          if git fetch --quiet origin "$BRANCH" 2>/dev/null && git diff --quiet FETCH_HEAD -- pyproject.toml; then
+            echo "The PR's branch already has this change."
+            exit 0
+          fi
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          title=$(cat "$RUNNER_TEMP/pr/title.txt")
+          git switch --quiet --create "$BRANCH"
+          git commit --quiet --all --message "$title"
+          git push --force origin "$BRANCH"
+          pr=$(mise x -- gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            mise x -- gh pr edit "$pr" --title "$title" --body-file "$RUNNER_TEMP/pr/body.md"
+          else
+            mise x -- gh pr create --head "$BRANCH" --base main --title "$title" --body-file "$RUNNER_TEMP/pr/body.md"
+          fi
+          # GitHub holds the pull_request run a GITHUB_TOKEN push starts, at
+          # action_required, until someone approves it; this approves PR Validation's,
+          # as Maint (Auto): Relock mise on Renovate Branches does.
+          sha=$(git rev-parse HEAD)
+          for _ in $(seq 1 24); do
+            run_id=$(mise x -- gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test-auto-prvalidation.yml/runs?event=pull_request&head_sha=$sha" \
+              --jq '[.workflow_runs[] | select(.conclusion == "action_required")][0].id // empty')
+            if [ -n "$run_id" ]; then
+              mise x -- gh api --method POST "repos/$GITHUB_REPOSITORY/actions/runs/$run_id/approve"
+              echo "Approved PR Validation's run $run_id on $sha."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "No PR Validation run is held on $sha."
+{%- endif %}
   workflow-keepalive:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

@@ -5,9 +5,9 @@
 # stage_fixed, on the hooks that only reformat, needs prek 0.6.0.
 minimum_prek_version = "0.6.0"
 default_install_hook_types = ["pre-commit", "commit-msg"]
-# Copier, Knope, CI, and mise write these files; formatting or linting them would only
-# fight those tools.
-exclude = '(copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.lock|\.mise/locks/.*)'
+# Copier, Knope, CI, mise, and uv write these files; formatting or linting them would
+# only fight those tools.
+exclude = '(copier\-answers\.yml|CHANGELOG\.md|docs-site/.*|mise(\.[\w-]+)*\.lock|\.mise/locks/.*|uv\.lock)'
 
 # Each hook runs its own tool, `mise x <tool> -- ...`, so a commit installs only the
 # tools its hooks need. A bare `mise x --` would install every missing tool in
@@ -162,6 +162,22 @@ language = "system"
 entry = "mise x aqua:tombi-toml/tombi -- tombi lint"
 types = ["toml"]
 require_serial = true
+
+{%- if is_standard %}
+
+# Checks the whole project, not the files prek passes: a change to one module can
+# break the types in another. `uv run` syncs .venv first, so ty sees the locked
+# dependencies.
+[[repos.hooks]]
+id = "ty"
+name = "ty check"
+description = "Type-checks the project's Python with ty"
+language = "system"
+entry = "mise x python uv -- uv run --locked ty check"
+types_or = ["python", "pyi"]
+pass_filenames = false
+require_serial = true
+{%- endif %}
 
 [[repos.hooks]]
 id = "typos"

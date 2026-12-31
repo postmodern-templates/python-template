@@ -129,6 +129,20 @@ Reference: <https://docs.renovatebot.com/key-concepts/scheduling/>
 `mise.toml` pins every dev tool; run them as `mise x -- <tool>`, not from `PATH`. prek's Git
 hooks (`.config/prek.toml`) run the linters and formatters on every commit and check the commit
 message. Fix what they report instead of bypassing them with `--no-verify`.
+{%- if is_standard %}
+
+## Python
+
+uv manages the package's environment and dependencies. Run the tests with `mise run test` and
+the type checker with `mise run type-check`; both run in `.venv` through `uv run --locked`.
+Add a dependency with `uv add`, never by editing `pyproject.toml` alone, and commit `uv.lock`
+with it: CI installs with `--locked`, which fails on a stale lockfile. Pin a development
+dependency exactly (`uv add --dev <package>==<version>`); give a runtime one a range. PR
+Validation tests on each Python version that `pyproject.toml`'s classifiers list (`Programming
+Language :: Python :: 3.X`), as `mise run test-all` does locally, so code must run on the
+oldest of them. Monthly Maintenance's PR keeps those classifiers to the versions python.org
+maintains, and `requires-python`'s lower bound at the oldest; don't edit either by hand.
+{%- endif %}
 
 ## Managed files
 
@@ -137,7 +151,7 @@ Tooling writes these; don't edit them by hand:
 - `.config/copier-answers.yml`: Copier's record of this project's answers.
 {%- if releases %}
 - `CHANGELOG.md` and `.config/knope-current-version.json`: Knope updates both when it prepares
-  a release.
+  a release{% if is_standard %}, along with the version in `pyproject.toml` and `uv.lock`{% endif %}.
 - The README's lifecycle notice: set by the `lifecycle` answer; change it with
   `mise run set-lifecycle`.
 {%- endif %}

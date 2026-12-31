@@ -347,6 +347,30 @@ _migrations:
             print("mise couldn't update its lockfiles. Resolve any conflict in mise.toml, " + hint)
     when: "{{ _stage == 'after' }}"
   # endregion Relock mise (all versions)
+
+  # region Relock uv (all versions)
+  # Rewrites uv.lock from the merged pyproject.toml, so it matches the dependencies the
+  # update wrote; CI installs with --locked. A failure doesn't stop Copier: a conflict
+  # in pyproject.toml or a missing uv leaves uv.lock for `uv lock` to update. The
+  # copy-time task in _tasks reuses this command, which does nothing in a project
+  # without a pyproject.toml, such as a Template project.
+  - command: &uv_lock_command
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import os, shutil, subprocess, sys
+
+        if not os.path.isfile("pyproject.toml"):
+            sys.exit(0)
+        hint = "then run `uv lock` and commit uv.lock."
+        uv = shutil.which("uv")
+        if not uv:
+            print("uv isn't installed, so uv.lock wasn't written. Install uv, " + hint)
+            sys.exit(0)
+        if subprocess.run([uv, "lock"]).returncode:
+            print("uv couldn't lock the project. Resolve any conflict in pyproject.toml, " + hint)
+    when: "{{ _stage == 'after' }}"
+  # endregion Relock uv (all versions)
 # endregion Migrations
 
 # region Pre-Question Computed Values
@@ -640,6 +664,30 @@ renovate_parent_dependencies:
   default: false
 # endregion Core Questions
 
+# region Python Questions
+# A Template project made from this one ships no package of its own, so these are asked
+# only for Standard projects. A leaf template's copier.yml has no project_type, and every
+# project it makes is Standard.
+package_name:
+  type: str
+  help: |-
+    The package's distribution name: what `pip install` and PyPI call it. Its import name is the same, lowercased, with each run of '-', '_', and '.' replaced by '_'.
+  default: "{{ repo_name | lower | regex_replace('[-_.]+', '-') }}"
+  when: "{{ project_type | default('Standard') == 'Standard' }}"
+  validator: |-
+    {%- if not (package_name | regex_search('^[A-Za-z0-9]([A-Za-z0-9._-]*[A-Za-z0-9])?$')) -%}
+      Package names may only contain letters, digits, '.', '_', and '-', and must start and end with a letter or digit.
+    {%- elif package_name[0] in '0123456789' -%}
+      Package names must start with a letter, so the import name is a valid Python identifier.
+    {%- endif -%}
+
+# The name `import` uses, and the package's directory under src/.
+package_import_name:
+  type: str
+  default: "{{ package_name | default('') | lower | regex_replace('[-_.]+', '_') }}"
+  when: false
+# endregion Python Questions
+
 # region Post-Question Computed Values
 using_github:
   type: bool
@@ -742,14 +790,11 @@ covers_azdo:
     {%- endif %}
   when: false
 
-# Lints and formats this project's Python with Ruff. A template whose projects are
-# Python code changes the default to true.
+# Lints and formats this project's Python with Ruff: a Standard project's package and
+# tests, and a Template project's scripts and tests.
 using_ruff:
   type: bool
-  default: |-
-    {%- if is_template -%}
-      true
-    {%- endif %}
+  default: true
   when: false
 
 lifecycle_is_pre_stable:
@@ -1069,6 +1114,47 @@ _tasks:
   # too, and the lockfiles they wrote there would only feed its merge.
   - command: *mise_lock_command
     when: "{{ _copier_operation == 'copy' }}"
+
+  # region Python Tasks
+  # Copies the version the first task seeded from an existing project's latest tag into
+  # pyproject.toml, which rendered before that task ran; Knope fails a release when its
+  # versioned files disagree.
+  - command:
+      - "{{ _copier_python }}"
+      - -c
+      - |
+        import json, re
+        from pathlib import Path
+
+        version_file = Path(".config/knope-current-version.json")
+        pyproject = Path("pyproject.toml")
+        if version_file.is_file() and pyproject.is_file():
+            version = json.loads(version_file.read_text(encoding="utf-8"))["version"]
+            text = pyproject.read_text(encoding="utf-8")
+            pyproject.write_text(
+                re.sub(r'(?m)^version = "[^"]*"$', f'version = "{version}"', text, count=1),
+                encoding="utf-8",
+                newline="\n",
+            )
+    when: |-
+      {%- if _copier_operation == 'copy' and releases and project_type | default('Standard') == 'Standard' -%}
+        true
+      {%- endif %}
+
+  # Lists each maintained Python, per endoflife.date, in the classifiers, and raises
+  # requires-python to the oldest, so a new project supports every one; offline,
+  # pyproject.toml keeps the template's. Before the lock, which records requires-python.
+  - command:
+      - "{{ _copier_python }}"
+      - scripts/python_versions.py
+      - --copy
+    when: "{{ _copier_operation == 'copy' and project_type | default('Standard') == 'Standard' }}"
+
+  # Writes uv.lock on copy, as the Relock uv migration does on each update, and before
+  # the repo setup tasks commit and push.
+  - command: *uv_lock_command
+    when: "{{ _copier_operation == 'copy' and project_type | default('Standard') == 'Standard' }}"
+  # endregion Python Tasks
 
   # Creates GitHub Repo
   - command: >-

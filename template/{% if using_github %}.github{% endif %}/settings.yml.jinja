@@ -118,6 +118,10 @@ spec:
             # The job id of test-auto-prvalidation.yml.jinja's "tests" job, which has no
             # `name:`, so its check run uses the id.
             - context: tests
+{%- if is_standard %}
+            # The job that passes only when every maintained Python's tests do.
+            - context: python-tests-passed
+{%- endif %}
 {%- if zensical_ghpages %}
 
   environments:

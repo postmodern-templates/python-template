@@ -177,6 +177,7 @@
         "PublishCodeCoverageResults",
         "PublishTestResults",
         "pytest",
+        "pytest-cov",
         "pytest-github-actions-annotate-failures",
         "pytest-xdist",
         "python",
@@ -189,8 +190,10 @@
         "shellcheck",
         "squidfunk/mike",
         "tombi-toml/tombi",
+        "ty",
         "unraid/apprise-go",
         "uv",
+        "uv_build",
         "zensical"
       ],
       "enabled": false
@@ -397,7 +400,8 @@
         "rumdl",
         "rvben/rumdl",
         "shellcheck",
-        "tombi-toml/tombi"
+        "tombi-toml/tombi",
+        "ty"
       ],
       "matchUpdateTypes": ["minor", "patch"],
       "commitMessageExtra": "",
@@ -513,6 +517,18 @@
       ],
       "matchStrings": [
         "\\[tools\\.\"?pipx:(?<depName>[A-Za-z0-9_.-]+)\"?\\]\\sversion = \"(?<currentValue>[^\\s]*)\""
+      ],
+      "versioningTemplate": "pep440"
+    },
+    {
+      "description": "Manager for the package pins in template/'s pyproject.toml, whose Jinja Renovate's pep621 manager can't parse",
+      "customType": "regex",
+      "datasourceTemplate": "pypi",
+      "managerFilePatterns": [
+        {% raw %}"/(^|/)(?:{%.*%})?pyproject\\.toml(?:{%.*%})?\\.jinja$/"{% endraw %}
+      ],
+      "matchStrings": [
+        "\"(?<depName>[A-Za-z0-9_.-]+)==(?<currentValue>[0-9][^\",]*)\""
       ],
       "versioningTemplate": "pep440"
     },

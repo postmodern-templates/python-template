@@ -131,6 +131,22 @@ stages:
                 mise x -- prek run -c .config/prek.toml --files "${FILES[@]}"
               fi
             displayName: Run Prek Tests
+{%- if is_standard %}
+          # Prek type-checks only when a PR changes Python files; a dependency bump in
+          # pyproject.toml can break the types too.
+          - bash: mise run type-check
+            displayName: Type Check
+          # On mise's Python, whose coverage.xml is the one published. The python_tests
+          # job covers every other maintained Python.
+          - bash: mise run test --junitxml="$(Agent.TempDirectory)/pytest-results.xml"
+            displayName: Run Tests
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(Agent.TempDirectory)/pytest-results.xml
+              testRunTitle: Tests
+{%- endif %}
 {%- if is_template %}
           - bash: |
               # The optional GITHUB_COM_TOKEN pipeline variable keeps the tests' mise
@@ -154,4 +170,68 @@ stages:
             inputs:
               summaryFileLocation: $(Build.SourcesDirectory)/coverage.xml
               failIfCoverageEmpty: false
+{%- endif %}
+{%- if is_standard %}
+
+      # Lists the Python versions pyproject.toml's classifiers name, less mise's, which
+      # the pr_validation job covers. Monthly Maintenance keeps the classifiers to the
+      # versions python.org maintains.
+      - job: python_versions
+        timeoutInMinutes: 5
+        displayName: List Python Versions to Test
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+          - name: GITHUB_COM_TOKEN
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %})
+{%- endif %}
+        steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+              serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
+              secrets:
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
+          - checkout: self
+          - template: templates/setup-mise.yml
+          - bash: mise x -- python scripts/python_versions.py --exclude-running --format azdo
+            name: versions
+            displayName: List Python Versions to Test
+
+      - job: python_tests
+        timeoutInMinutes: 15
+        displayName: Python Tests
+        dependsOn: python_versions
+        # An empty matrix means only mise's Python is maintained, which pr_validation covers.
+        condition: and(succeeded(), ne(dependencies.python_versions.outputs['versions.matrix'], '{}'))
+        strategy:
+          matrix: $[ dependencies.python_versions.outputs['versions.matrix'] ]
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+          - name: GITHUB_COM_TOKEN
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %})
+{%- endif %}
+        steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+              serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
+              secrets:
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
+          - checkout: self
+          - template: templates/setup-mise.yml
+          # --managed-python lets uv download this Python, since mise pins only its own.
+          - bash: mise x -- uv run --locked --managed-python --python "$(PYTHON_VERSION)" pytest --junitxml="$(Agent.TempDirectory)/pytest-results.xml"
+            displayName: Run Tests
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(Agent.TempDirectory)/pytest-results.xml
+              testRunTitle: Tests (Python $(PYTHON_VERSION))
 {%- endif %}
