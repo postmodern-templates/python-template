@@ -59,6 +59,23 @@ In `scripts/integration_test_github.py`.
 | On Repo B, Copier Update Check reports no update on `main`, detects the newest release on the older-version branch, and sends its notification | `check_copier_update_check()` |
 | After you update Repo B: the update commit is on `main`, no conflict markers remain, `.github/settings.yml` is applied, and PR Validation passes on a new PR | `check_post_update()`, `report_settings_checks()` |
 
+## Python
+
+In `scripts/integration_test_python.py`. Each run creates one Standard repo on GitHub, a copy at
+`HEAD` with `zensical_target: GitHub Pages`, a CLI, `free_threading_support: 2 - Beta`, and an API
+reference page, that doesn't publish to PyPI.
+
+| Check | Function |
+| --- | --- |
+| After a merge under `src/`, each of PR Validation's Python jobs passes: the version list, a test job per listed version but mise's, a free-threaded job per listed version from 3.14 up, the lowest-dependency job, and `python-tests-passed`; and branch protection requires `python-tests-passed` | `check_python_jobs()` |
+| A test that fails only at cyclopts' 5.0.0 floor fails `lowest-dependencies` and `python-tests-passed`, and branch protection blocks the PR | `check_lowest_dependencies_block()` |
+| A test that fails only on a free-threaded build fails each free-threaded job; at `2 - Beta` `python-tests-passed` passes and the PR can merge, and at `3 - Stable` it fails and branch protection blocks the PR | `check_free_threaded_levels()` |
+| With the newest Python's classifier dropped, Python Versions Update succeeds and opens `feat: support Python <version>`, PR Validation passes on it, and merging it lists that version again | `check_python_versions_update()` |
+| Repo Health Check's Python dependency audit passes | `check_python_audit()` |
+| The release flow, as for Repo A | `check_release_flow()` |
+| At the new release's tag, `pyproject.toml`'s version and `uv.lock`'s version of the package match the tag | `check_release_version()` |
+| The published `latest` docs' API reference page documents the package | `check_api_docs()` |
+
 ## Azure DevOps
 
 In `scripts/integration_test_azdo.py`.

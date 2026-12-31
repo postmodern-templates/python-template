@@ -580,6 +580,70 @@ def test_knope_versions_the_package(rendered, answers):
     assert match["version"] == "1.2.3"
 
 
+def _integration_test_python(rendered: Path, monkeypatch):
+    """Import a Template render's scripts/integration_test_python.py.
+
+    Returns:
+        The module.
+
+    """
+    scripts = rendered / "scripts"
+    monkeypatch.syspath_prepend(str(scripts))
+    for name in (
+        "console", "azure_cli", "docs_links", "repo_edits", "web_checks",
+        "integration_test_github",
+    ):  # fmt: skip
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    spec = importlib.util.spec_from_file_location(
+        "integration_test_python_under_test", scripts / "integration_test_python.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("answers", rendered_params(lambda a: not _is_standard(a)))
+def test_python_integration_test_edits(rendered, answers, standard_render, monkeypatch):
+    """The Python integration test edits and reads a real Standard pyproject.toml.
+
+    It drops one version's classifier, changes the Free Threading level, names the
+    PR Validation jobs each listed version gets, and reads the package's version
+    from uv.lock.
+    """
+    script = _integration_test_python(rendered, monkeypatch)
+    pyproject = (standard_render / "pyproject.toml").read_text(encoding="utf-8")
+    versions = script.listed_versions(pyproject)
+    assert versions == _python_versions(standard_render).listed_versions(pyproject)
+    newest = versions[-1]
+    dropped = script.without_classifier(pyproject, newest)
+    assert script.listed_versions(dropped) == versions[:-1]
+    with pytest.raises(ValueError, match="no Programming Language"):
+        script.without_classifier(dropped, newest)
+    stable = script.with_free_threading_level(pyproject, "3 - Stable")
+    classifiers = tomllib.loads(stable)["project"]["classifiers"]
+    assert "Programming Language :: Python :: Free Threading :: 3 - Stable" in (
+        classifiers
+    )
+    no_level = _free_threading_project(pyproject, None)
+    with pytest.raises(ValueError, match="no Free Threading classifier"):
+        script.with_free_threading_level(no_level, "3 - Stable")
+    assert script.expected_jobs(["3.13", "3.14", "3.15"], "3.15") == {
+        "python-versions",
+        "lowest-dependencies",
+        "python-tests-passed",
+        "python-tests (3.13)",
+        "python-tests (3.14)",
+        "free-threaded-tests (3.14t)",
+        "free-threaded-tests (3.15t)",
+    }
+    lock = (
+        'version = 1\n\n[[package]]\nname = "cyclopts"\nversion = "5.11.0"\n\n'
+        '[[package]]\nname = "my-package"\nversion = "0.1.0"\n'
+    )
+    assert script.locked_version(lock, "My_Package") == "0.1.0"
+    assert script.locked_version(lock, "missing") is None
+
+
 @pytest.mark.parametrize("answers", rendered_params(lambda a: not _is_standard(a)))
 def test_template_projects_get_no_package(rendered, answers):
     """A Template project ships no package of its own."""

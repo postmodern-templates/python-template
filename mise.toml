@@ -136,6 +136,25 @@ flag "--owner <owner>" help="User or organization for the test repos" default="p
 '''
 run = "python scripts/integration_test_github.py --cleanup --repo-prefix python-template"
 
+[tasks.integration-test-python]
+# Verifies the Python package's CI on main before a release. Creates a Standard test
+# repo from this template and checks PR Validation's Python jobs, Monthly Maintenance's
+# Python jobs, the release's version bump, and the API reference page. The repo stays
+# for inspection; delete it with `mise run integration-test-python-cleanup`.
+# The repo goes under this repo's owner; pass --owner for another user or organization.
+usage = '''
+flag "--owner <owner>" help="User or organization for the test repo" default="postmodern-templates"
+'''
+run = "python scripts/integration_test_python.py --source https://github.com/postmodern-templates/python-template --repo-prefix python-template"
+
+[tasks.integration-test-python-cleanup]
+# Deletes every repo integration-test-python created, including those of a run that
+# stopped partway, after listing them and asking. Pass the same --owner as that run.
+usage = '''
+flag "--owner <owner>" help="User or organization for the test repo" default="postmodern-templates"
+'''
+run = "python scripts/integration_test_python.py --cleanup --repo-prefix python-template"
+
 [tasks.integration-test-azdo]
 # Verifies a release candidate on main before a release. Creates two test repos from
 # this template and runs every automated check against Repo A, a copy at HEAD. Repo B
