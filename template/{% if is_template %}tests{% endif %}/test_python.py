@@ -38,6 +38,28 @@ def standard_render(_render_cache) -> Path:
     return _render_cache(_first_standard())
 
 
+@pytest.fixture
+def azdo_standard_render(_render_cache) -> Path | None:
+    """Return the shared render of the first Azure DevOps Standard entry.
+
+    Only an Azure DevOps project's python_versions.py writes Azure Pipelines' output.
+
+    Returns:
+        Path to the rendered project, or None in a template whose projects are always
+        on GitHub.
+
+    """
+    entry = next(
+        (
+            a
+            for a in RENDERABLE_ANSWERS
+            if _is_standard(a) and a["developer_platform"] == "Azure DevOps"
+        ),
+        None,
+    )
+    return _render_cache(entry) if entry else None
+
+
 def _knope_regex(rust_regex: str) -> re.Pattern:
     """Compile a Knope (Rust) regex, whose named groups Python spells (?P<name>).
 
@@ -220,14 +242,23 @@ def test_python_versions_rejects_unknown_specifier(standard_render):
         module.maintained(RELEASES, ">=3.11; python_version")
 
 
-def test_python_versions_ci_output(standard_render, tmp_path, monkeypatch, capsys):
-    """GitHub gets a JSON list output, and Azure Pipelines a matrix variable."""
+def test_python_versions_ci_output(
+    standard_render, azdo_standard_render, tmp_path, monkeypatch, capsys
+):
+    """GitHub gets a JSON list output, and Azure Pipelines a matrix variable.
+
+    A GitHub project's script has no Azure Pipelines output at all.
+    """
     module = _python_versions(standard_render)
+    script = (standard_render / "scripts" / "python_versions.py").read_text("utf-8")
+    assert "azdo" not in script
     output = tmp_path / "github_output"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
     module.emit(["3.11", "3.12"], "github")
     assert output.read_text(encoding="utf-8") == 'versions=["3.11", "3.12"]\n'
-    module.emit(["3.11"], "azdo")
+    if azdo_standard_render is None:
+        return
+    _python_versions(azdo_standard_render).emit(["3.11"], "azdo")
     variable = "##vso[task.setvariable variable=matrix;isOutput=true]"
     line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
     matrix = json.loads(line.removeprefix(variable))
@@ -277,7 +308,14 @@ def test_python_versions_free_threading_level(standard_render):
     ],
 )
 def test_python_versions_free_threaded(
-    standard_render, tmp_path, monkeypatch, capsys, level, listed, required
+    standard_render,
+    azdo_standard_render,
+    tmp_path,
+    monkeypatch,
+    capsys,
+    level,
+    listed,
+    required,
 ):
     """--free-threaded lists each 3.14-up build the classifier's level calls for.
 
@@ -307,20 +345,21 @@ def test_python_versions_free_threaded(
         f"free_threaded_required={required}",
     ]
     capsys.readouterr()
-    monkeypatch.setattr(
-        sys, "argv", ["python_versions.py", "--free-threaded", "--format", "azdo"]
-    )
-    assert module.main() == 0
-    variable = "##vso[task.setvariable variable=matrix;isOutput=true]"
-    line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
-    matrix = json.loads(line.removeprefix(variable))
-    assert matrix == {
-        "py" + v.replace(".", "_"): {
-            "PYTHON_VERSION": v,
-            "FREE_THREADING_REQUIRED": required,
+    if azdo_standard_render is not None:
+        monkeypatch.setattr(
+            sys, "argv", ["python_versions.py", "--free-threaded", "--format", "azdo"]
+        )
+        assert _python_versions(azdo_standard_render).main() == 0
+        variable = "##vso[task.setvariable variable=matrix;isOutput=true]"
+        line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
+        matrix = json.loads(line.removeprefix(variable))
+        assert matrix == {
+            "py" + v.replace(".", "_"): {
+                "PYTHON_VERSION": v,
+                "FREE_THREADING_REQUIRED": required,
+            }
+            for v in listed
         }
-        for v in listed
-    }
     # With nothing to test, --test --free-threaded says why and passes.
     if not listed:
         monkeypatch.setattr(

@@ -123,6 +123,21 @@ ANSWER_MATRIX = [
         },
     },
     {
+        # The only Standard entry with an MIT license. With the other GitHub Standard
+        # entries, it covers every free_threading_support choice in a template whose
+        # projects are always on GitHub, which skips the Azure DevOps entries.
+        "id": "github-standard-public-mit-nodocs-noreleases",
+        **COMMON,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_type": "Standard",
+        "project_visibility": "Public",
+        "license": "MIT",
+        "zensical_target": "None",
+        "releases": False,
+        "free_threading_support": "4 - Resilient",
+    },
+    {
         # The only GitHub entries without a docs site and at Alpha, so a template whose
         # projects are always on GitHub, which skips the Azure DevOps entries, still
         # covers every zensical_target and lifecycle choice. The only entry asked

@@ -818,21 +818,24 @@ def test_nested_template(update_source, tmp_path, extensible, offers_azdo):
         assert result.returncode == 0, result.stdout[-10000:]
 
     # A template whose projects are Python turns on Ruff by changing using_ruff's
-    # default in its copier.yml; the gates in its template/ follow it.
-    assert not (grandchild / ".config" / "ruff.toml").exists()
-    copier_yml = child / "copier.yml"
-    text = copier_yml.read_text(encoding="utf-8")
-    # Leaf: `default: false`. Extensible: a block that tests is_template.
-    flipped, count = re.subn(
-        r"(using_ruff:\n  type: bool\n  default: )(?:false\n|\|-\n(?:    .*\n)+)",
-        r"\1true\n",
-        text,
-    )
-    assert count == 1, count
-    copier_yml.write_text(flipped, encoding="utf-8", newline="\n")
-    _git_commit_all(child, "lint projects with Ruff")
-    python_grandchild = tmp_path / "python-grandchild"
-    _render(child, python_grandchild, _first_entry(project_type="Standard"), "HEAD")
+    # default in its copier.yml; the gates in its template/ follow it. A template whose
+    # projects already get Ruff, as its grandchild's ruff.toml shows, is checked as is.
+    python_grandchild = grandchild
+    if not (grandchild / ".config" / "ruff.toml").exists():
+        copier_yml = child / "copier.yml"
+        text = copier_yml.read_text(encoding="utf-8")
+        # Leaf: `default: false`. Extensible: a block that tests is_template.
+        flipped, count = re.subn(
+            r"(using_ruff:\n  type: bool\n  default: )(?:false\n|\|-\n(?:    .*\n)+)",
+            r"\1true\n",
+            text,
+        )
+        assert count == 1, count
+        copier_yml.write_text(flipped, encoding="utf-8", newline="\n")
+        _git_commit_all(child, "lint projects with Ruff")
+        python_grandchild = tmp_path / "python-grandchild"
+        entry = _first_entry(project_type="Standard")
+        _render(child, python_grandchild, entry, "HEAD")
     assert (python_grandchild / ".config" / "ruff.toml").is_file()
     mise = tomllib.loads((python_grandchild / "mise.toml").read_text("utf-8"))
     assert "ruff" in mise["tools"]

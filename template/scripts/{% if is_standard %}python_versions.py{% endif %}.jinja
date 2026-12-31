@@ -9,28 +9,34 @@ release, and one leaves at its end of life, raising requires-python past it.
 
 Usage:
     python scripts/python_versions.py [--exclude-running] [--free-threaded]
-                                      [--format json|github|azdo]
+                                      [--format json|github{% if covers_azdo %}|azdo{% endif %}]
     python scripts/python_versions.py --update [--pr-dir DIR]
     python scripts/python_versions.py --copy
     python scripts/python_versions.py --test [--lowest-direct | --free-threaded]
 
 With no mode, it lists the classifiers' versions, offline: --exclude-running leaves out
 the running Python's minor, which PR Validation's main job already tests; --format
-github writes the list to $GITHUB_OUTPUT as `versions`, and --format azdo sets an Azure
-Pipelines matrix as the `matrix` output variable. --update rewrites the classifiers from
-endoflife.date, raises requires-python to the oldest listed minor, and, with --pr-dir,
-writes the PR's title.txt and body.md there when they change. --copy, which a new copy
-runs, does the same, and leaves pyproject.toml as it is offline. --test runs pytest on
-each listed version through uv; with --lowest-direct, it runs them once, on the oldest
-listed version, with each direct dependency at the lowest version pyproject.toml
-allows, in a throwaway environment that leaves uv.lock alone.
+github writes the list to $GITHUB_OUTPUT as `versions`.
+{%- if covers_azdo %} --format azdo sets an Azure
+Pipelines matrix as the `matrix` output variable.
+{%- endif %}
+
+--update rewrites the classifiers from endoflife.date, raises requires-python to the
+oldest listed minor, and, with --pr-dir, writes the PR's title.txt and body.md there
+when they change. --copy, which a new copy runs, does the same, and leaves
+pyproject.toml as it is offline. --test runs pytest on each listed version through uv;
+with --lowest-direct, it runs them once, on the oldest listed version, with each
+direct dependency at the lowest version pyproject.toml allows, in a throwaway
+environment that leaves uv.lock alone.
 
 --free-threaded swaps each listed version from 3.14 up for its free-threaded build
 (3.14t), tested with the GIL kept off, when a `Programming Language :: Python :: Free
 Threading :: N - Level` classifier declares support, and lists none without one. GitHub
 gets the list as `free_threaded`, and `free_threaded_required` says whether a failure
 fails the build: from level 3 - Stable up, which claims tested production support.
+{%- if covers_azdo %}
 Azure Pipelines' matrix carries that as FREE_THREADING_REQUIRED.
+{%- endif %}
 
 The API is https://endoflife.date/docs/api/v1/.
 """
@@ -288,8 +294,10 @@ def warn(message: str, output_format: str) -> None:
     """Print a warning the CI platform shows as an annotation."""
     if output_format == "github":
         print(f"::warning file=pyproject.toml::{message}")
+{%- if covers_azdo %}
     elif output_format == "azdo":
         print(f"##vso[task.logissue type=warning]{message}")
+{%- endif %}
     else:
         print(f"Warning: {message}", file=sys.stderr)
 
@@ -353,6 +361,7 @@ def emit(
             if flag:
                 output.write(f"{name}_required={flag}\n")
         print(f"Testing on Python {', '.join(versions) or '(none)'}")
+{%- if covers_azdo %}
     elif output_format == "azdo":
         extra = {"FREE_THREADING_REQUIRED": flag} if flag else {}
         matrix = {
@@ -362,6 +371,7 @@ def emit(
             f"##vso[task.setvariable variable=matrix;isOutput=true]{json.dumps(matrix)}"
         )
         print(f"Testing on Python {', '.join(versions) or '(none)'}")
+{%- endif %}
     else:
         print(json.dumps(versions))
 
@@ -484,7 +494,7 @@ def main() -> int:
     parser.add_argument("--exclude-running", action="store_true")
     parser.add_argument("--lowest-direct", action="store_true")
     parser.add_argument("--free-threaded", action="store_true")
-    parser.add_argument("--format", choices=["json", "github", "azdo"], default="json")
+    parser.add_argument("--format", choices=["json", "github"{% if covers_azdo %}, "azdo"{% endif %}], default="json")
     args = parser.parse_args()
 
     if args.update:

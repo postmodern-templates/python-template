@@ -24,7 +24,7 @@ lists combinations the questions' validators must reject.
 | `test_github_only_fold_keeps_output` | A GitHub-only template's folded `template/` renders the same GitHub Standard project as this template |
 | `test_first_fold_removes_renamed_files` | A Template child updated to a leaf or GitHub-only template across a parent rename keeps no stale copy of the renamed file: its `template/` matches a folded copy of the parent's |
 | `test_fold_mixed_condition` | `fold_gates.py` folds a condition that mixes a gate it knows with a comparison, test, or filter, and the folded file renders as the original does |
-| `test_nested_template` | A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite, and a GitHub-only child's copier.yml and `template/` name GitHub alone |
+| `test_nested_template` | A Template child copies with its tasks, and a project copies from that child; a leaf child and a GitHub-only child also get folded gates and pass their own suite, and a GitHub-only child's copier.yml and `template/` name GitHub alone; its projects lint with Ruff, turned on in the child's copier.yml unless they already have it |
 
 The structural checks, in `_check_all()`:
 
@@ -75,7 +75,7 @@ Checks the Python package that Standard projects get.
 | `test_ci_tests_every_maintained_python` | PR Validation tests each Python version `pyproject.toml`'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires `python-tests-passed`, which gathers the matrix's results, and with `code_coverage` the job summary shows the coverage report; a job tests the direct dependencies' lowest allowed versions, and its failure fails the build (on GitHub, through `python-tests-passed`); a job tests each free-threaded build with the GIL off when `pyproject.toml` has a Free Threading classifier, and `python-tests-passed` (or, on Azure DevOps, the test step) fails on its failures only from `3 - Stable` up |
 | `test_python_versions_maintained` | `python_versions.py` supports each maintained Python 3 minor that `requires-python` allows, across its specifier forms, given fixed endoflife.date data |
 | `test_python_versions_rejects_unknown_specifier` | `python_versions.py` fails on a `requires-python` form it can't read |
-| `test_python_versions_ci_output` | `python_versions.py` writes GitHub's JSON list output and Azure Pipelines' matrix variable |
+| `test_python_versions_ci_output` | `python_versions.py` writes GitHub's JSON list output and, in an Azure DevOps project, Azure Pipelines' matrix variable; a GitHub project's copy has no Azure Pipelines output |
 | `test_python_versions_free_threading_level` | `python_versions.py` reads each Free Threading classifier's level from its number, and 0 from no classifier or the bare parent one |
 | `test_python_versions_free_threaded` | `python_versions.py` reads the Free Threading classifier's level, names the free-threaded build of each version from 3.14 up, and writes GitHub's `free_threaded` and `free_threaded_required` outputs and Azure Pipelines' matrix with `FREE_THREADING_REQUIRED`, listing none without the classifier |
 | `test_python_versions_lowest_direct` | `python_versions.py --test --lowest-direct` runs pytest once, on the oldest listed Python, resolving each direct dependency to its lowest allowed version in an isolated environment instead of from `uv.lock` |
