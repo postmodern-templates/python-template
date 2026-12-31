@@ -199,6 +199,10 @@ stages:
           - bash: mise x -- python scripts/python_versions.py --exclude-running --format azdo
             name: versions
             displayName: List Python Versions to Test
+          # Empty without a Free Threading classifier in pyproject.toml.
+          - bash: mise x -- python scripts/python_versions.py --free-threaded --format azdo
+            name: free_threaded
+            displayName: List Free-Threaded Versions to Test
 
       - job: python_tests
         timeoutInMinutes: 15
@@ -235,7 +239,6 @@ stages:
               testResultsFiles: $(Agent.TempDirectory)/pytest-results.xml
               testRunTitle: Tests (Python $(PYTHON_VERSION))
 
-
       # Tests the oldest listed Python with each direct dependency at the lowest version
       # pyproject.toml allows, which uv.lock's newest versions would hide. A failure means
       # the code has outgrown a lower bound; raise it in pyproject.toml.
@@ -261,4 +264,51 @@ stages:
           - template: templates/setup-mise.yml
           - bash: mise run test-lowest
             displayName: Run Tests at the Lowest Dependency Versions
+
+      # With a Free Threading classifier in pyproject.toml, tests each listed version from
+      # 3.14 up on its free-threaded build, with the GIL kept off, so an extension that
+      # doesn't declare support can't quietly turn it back on. From the classifier's
+      # 3 - Stable up, a failure fails the PR's build validation; below that, the step
+      # succeeds with issues, a warning.
+      - job: free_threaded_tests
+        timeoutInMinutes: 15
+        displayName: Free-Threaded Python Tests
+        dependsOn: python_versions
+        condition: and(succeeded(), ne(dependencies.python_versions.outputs['free_threaded.matrix'], '{}'))
+        strategy:
+          matrix: $[ dependencies.python_versions.outputs['free_threaded.matrix'] ]
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+          - name: GITHUB_COM_TOKEN
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %})
+{%- endif %}
+        steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+              serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
+              secrets:
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
+          - checkout: self
+          - template: templates/setup-mise.yml
+          - bash: |
+              if ! mise x -- uv run --locked --managed-python --python "$(PYTHON_VERSION)" pytest --junitxml="$(Agent.TempDirectory)/pytest-results.xml"; then
+                if [ "$FREE_THREADING_REQUIRED" = true ]; then
+                  exit 1
+                fi
+                echo "##vso[task.logissue type=warning]Tests failed on Python $(PYTHON_VERSION). Below the Free Threading classifier's 3 - Stable, this doesn't fail the build."
+                echo "##vso[task.complete result=SucceededWithIssues;]"
+              fi
+            displayName: Run Tests
+            env:
+              PYTHON_GIL: "0"
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: JUnit
+              testResultsFiles: $(Agent.TempDirectory)/pytest-results.xml
+              testRunTitle: Tests (Python $(PYTHON_VERSION))
 {%- endif %}

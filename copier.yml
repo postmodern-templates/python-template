@@ -687,6 +687,20 @@ package_import_name:
   default: "{{ package_name | default('') | lower | regex_replace('[-_.]+', '_') }}"
   when: false
 
+free_threading_support:
+  type: str
+  help: |-
+    How far the package supports free-threaded Python (3.14t and later), as pyproject.toml's `Programming Language :: Python :: Free Threading` classifier declares it. With any level, PR Validation tests each free-threaded build with the GIL off; from 3 - Stable up, a failure blocks the merge. Change it later in pyproject.toml.
+  ask: "{{ not project_initialized }}"
+  choices:
+    - None
+    - 1 - Unstable
+    - 2 - Beta
+    - 3 - Stable
+    - 4 - Resilient
+  default: None
+  when: "{{ project_type | default('Standard') == 'Standard' }}"
+
 cli:
   type: bool
   help: |-

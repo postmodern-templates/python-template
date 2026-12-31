@@ -15,7 +15,8 @@ license-files = ["LICENSE"]
 authors = [{ name = "{{ author_name }}" }]
 # The 3.X entries list the Python versions PR Validation tests. Monthly Maintenance opens
 # a PR when python.org starts or stops maintaining one, which also keeps requires-python's
-# lower bound at the oldest; see scripts/python_versions.py.
+# lower bound at the oldest; see scripts/python_versions.py. A Free Threading entry also
+# tests each free-threaded build; see docs/maintaining/development.md.
 classifiers = [
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.11",
@@ -23,6 +24,9 @@ classifiers = [
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
+{%- if free_threading_support | default('None') != 'None' %}
+  "Programming Language :: Python :: Free Threading :: {{ free_threading_support }}",
+{%- endif %}
 ]
 dependencies = [{% if cli %}"cyclopts>=5"{% endif %}]
 {%- if using_github %}

@@ -66,6 +66,7 @@ Run any of these with `mise run <task>`.
 | `test` | Runs the tests with pytest, in uv's `.venv`{% if code_coverage %}, measuring branch coverage into `coverage.xml`{% endif %}; arguments pass through to pytest, as in `mise run test -k version` |
 | `test-all` | Runs the tests on each Python version `pyproject.toml`'s classifiers list, as PR Validation does, downloading each through uv |
 | `test-dist` | Builds the sdist and wheel into `dist/`, then runs the tests against the installed wheel and each command it installs with `--help`{% if is_template %}; the publish workflows run it before they upload{% elif publish_to_pypi %}, as the publish workflows do before they upload{% endif %} |
+| `test-free-threaded` | With a Free Threading classifier in `pyproject.toml`, runs the tests on the free-threaded build of each listed version from 3.14 up, with the GIL off, as PR Validation does |
 | `test-lowest` | Runs the tests on the oldest listed Python with each direct dependency at the lowest version `pyproject.toml` allows, as PR Validation does, leaving `uv.lock` alone |
 | `type-check` | Type-checks `src/` and `tests/` with ty |
 {%- endif %}
@@ -102,6 +103,31 @@ uv run {{ package_name | lower | regex_replace('[-_.]+', '-') }} --help
 Installing the package puts the command on `PATH`, and `python -m {{ package_import_name }}`
 runs it too. `tests/test_cli.py` calls `app` with `result_action="return_value"`, so a
 command returns instead of exiting the test.
+{%- endif %}
+{%- if is_standard %}
+
+## Free-Threaded Python
+
+`pyproject.toml`'s `Programming Language :: Python :: Free Threading :: <level>` classifier
+declares how far the package supports free-threaded Python, and PR Validation follows it. With
+the classifier, PR Validation runs the tests on the free-threaded build of each listed version
+from 3.14 up, with `PYTHON_GIL=0`, so an extension that doesn't declare support can't turn the
+GIL back on. From `3 - Stable` up, a failure blocks the merge; below that, it shows as a
+warning. Without the classifier, the job skips. To change the level, edit the classifier or
+remove it. The [Python Free-Threading Guide](https://py-free-threading.github.io/porting/)
+defines each level:
+
+| Level | Meaning |
+| --- | --- |
+| `1 - Unstable` | For experimentation and feedback only |
+| `2 - Beta` | Supported, though its constraints and limitations may be documented incompletely |
+| `3 - Stable` | Supported for production use, with multithreaded use tested and thread-safety issues documented |
+| `4 - Resilient` | Fully supported and fully thread-safe |
+
+The tests run one at a time on one thread, so they catch code that breaks without the GIL, not
+a race between threads. Before declaring `3 - Stable`, add tests that call the package from
+several threads at once; the guide's
+[testing page](https://py-free-threading.github.io/testing/) covers how.
 {%- endif %}
 
 ## Adding a Dependency or Tool
