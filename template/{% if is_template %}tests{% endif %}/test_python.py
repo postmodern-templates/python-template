@@ -410,6 +410,8 @@ def test_pypi_publishing(rendered, answers):
     # PyYAML reads the bare `on` key as True.
     assert _load(pypi)[True] == {"workflow_dispatch": None}  # noqa: S101
     assert 'uv version "${GITHUB_REF_NAME#v}"' in _runs(_load(pypi)["jobs"]["build"])  # noqa: S101
+    for path in (pypi, testpypi):
+        assert "mise run test-dist" in _runs(_load(path)["jobs"]["build"])  # noqa: S101
     assert _load(testpypi)[True] == {"push": {"branches": ["main"]}}  # noqa: S101
     upload = _load(testpypi)["jobs"]["publish"]["steps"][-1]["with"]
     assert upload["repository-url"] == "https://test.pypi.org/legacy/"  # noqa: S101
@@ -470,9 +472,10 @@ def test_starter_project_passes_its_checks(
 ):
     """The starter package locks, passes its tests and ty, and lists its Pythons.
 
-    Its uv.lock also has to match Knope's regex, and its command has to run. This entry
-    has a package name of its own, code coverage, and a CLI, so the lock, the import
-    name, the coverage options, and the installed command all get exercised.
+    Its uv.lock also has to match Knope's regex, its command has to run, and its built
+    wheel has to pass the tests and run the command too. This entry has a package name
+    of its own, code coverage, and a CLI, so the lock, the import name, the coverage
+    options, and the installed command all get exercised.
     """
     # This suite's own pytest options would reach the project's pytest, and the
     # project's mise.toml has uv run its Python on mise's pin.
@@ -497,6 +500,10 @@ def test_starter_project_passes_its_checks(
     for cli in ([command], ["python", "-m", module]):
         result = _run([uv, "run", "--locked", *cli, "hello"], cwd=project)
         assert result.stdout == "Hello, world!\n", result.stderr  # noqa: S101
+
+    dist = _run([sys.executable, "scripts/check_dist.py"], cwd=project)
+    assert dist.returncode == 0, dist.stdout + dist.stderr  # noqa: S101
+    assert f"{command} --help" in dist.stdout  # noqa: S101
 
     script = [sys.executable, "scripts/python_versions.py"]
     updated = _run([*script, "--update"], cwd=project)

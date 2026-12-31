@@ -141,6 +141,11 @@ run = "uv run --locked pytest"
 # Validation does, downloading each one through uv.
 run = "python scripts/python_versions.py --test"
 
+[tasks.test-dist]
+# Builds the sdist and wheel into dist/, then runs the tests against the installed
+# wheel and each command it installs, as the publish workflows do before they upload.
+run = "python scripts/check_dist.py"
+
 [tasks.type-check]
 run = "uv run --locked ty check"
 {%- endif %}
