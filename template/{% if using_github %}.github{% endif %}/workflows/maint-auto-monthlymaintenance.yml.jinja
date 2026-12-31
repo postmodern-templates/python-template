@@ -105,6 +105,16 @@ jobs:
         if: {% raw %}${{ !cancelled() }}{% endraw %}
         shell: bash
         run: mise audit
+{%- if is_standard %}
+      # Fails on any OSV.dev advisory against a package uv.lock pins, runtime or dev, and
+      # on an adverse project status, such as a package PyPI has quarantined. Renovate
+      # raises a fix PR for an advisory with a fixed release; this also catches one without.
+      # uv audit is still a preview command, which the flag acknowledges.
+      - name: Check Python Dependencies for Vulnerabilities
+        if: {% raw %}${{ !cancelled() }}{% endraw %}
+        shell: bash
+        run: mise x -- uv audit --locked --preview-features audit-command
+{%- endif %}
   {#- The archived-repository check (gh api in "Open and Close Issues") stands in for
       one Renovate lacks; drop it once Renovate's report carries that state:
       https://github.com/postmodern-templates/repo-template/issues/1436 #}

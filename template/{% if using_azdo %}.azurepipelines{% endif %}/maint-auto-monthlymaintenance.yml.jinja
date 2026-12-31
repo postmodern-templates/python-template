@@ -404,3 +404,12 @@ jobs:
           - bash: mise audit
             displayName: Check Tools for Vulnerabilities
             condition: succeededOrFailed()
+{%- if is_standard %}
+          # Fails on any OSV.dev advisory against a package uv.lock pins, runtime or dev, and
+          # on an adverse project status, such as a package PyPI has quarantined. Renovate
+          # raises a fix PR for an advisory with a fixed release; this also catches one without.
+          # uv audit is still a preview command, which the flag acknowledges.
+          - bash: mise x -- uv audit --locked --preview-features audit-command
+            displayName: Check Python Dependencies for Vulnerabilities
+            condition: succeededOrFailed()
+{%- endif %}
