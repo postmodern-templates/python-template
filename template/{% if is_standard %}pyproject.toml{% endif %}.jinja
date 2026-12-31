@@ -24,14 +24,28 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
 ]
+dependencies = [{% if cli %}"cyclopts>=5"{% endif %}]
+{%- if using_github %}
+{%- set repo_url = 'https://github.com/' ~ github_repo_owner ~ '/' ~ repo_name %}
+
+# PyPI lists these in the project's sidebar, with an icon for each well-known label
+# (PEP 753).
+[project.urls]
+{%- if releases %}
+Changelog = "{{ repo_url }}/blob/main/CHANGELOG.md"
+{%- endif %}
+Documentation = "{{ docs_url if zensical_ghpages else repo_url ~ '/tree/main/docs' }}"
+{%- if zensical_ghpages %}
+Homepage = "{{ docs_root }}"
+{%- endif %}
+Issues = "{{ repo_url }}/issues"
+Source = "{{ repo_url }}"
+{%- endif %}
 {%- if cli %}
-dependencies = ["cyclopts>=5"]
 
 # The command `pip install` puts on PATH.
 [project.scripts]
 {{ package_name | lower | regex_replace('[-_.]+', '-') }} = "{{ package_import_name }}.cli:app"
-{%- else %}
-dependencies = []
 {%- endif %}
 
 [dependency-groups]
