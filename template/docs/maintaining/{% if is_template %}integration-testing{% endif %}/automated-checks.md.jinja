@@ -118,3 +118,15 @@ CI secrets from a vault, under names that start with the repo's.
 {%- if covers_azdo %}
 | Azure DevOps: PR Validation, and Monthly Maintenance's Copier Update Check and Renovate jobs, each read their secrets through a workload identity service connection and succeed; the Repo Health Check passes as above | `run_azdo()` |
 {%- endif %}
+
+## TestPyPI
+
+In `scripts/integration_test_testpypi.py`. Each run creates one Standard repo on GitHub with
+`publish_to_pypi` on, after you add it as a pending publisher on TestPyPI.
+
+| Check | Function |
+| --- | --- |
+| The copy's first push to `main` runs the TestPyPI workflow, which succeeds | `publish_run()` |
+| TestPyPI lists that development build, versioned past the last release with the run's number, with an sdist and a wheel | `check_upload()` |
+| TestPyPI's Integrity API records each file's attestation as published by the repo's TestPyPI workflow and `testpypi` environment | `check_upload()` |
+| A merge to `main` publishes another development build, with the same checks | `verify_testpypi()` |

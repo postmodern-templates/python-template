@@ -14,10 +14,14 @@ Each runbook lists what you do, from setup to cleanup:
 - [Azure Key Vault](runbook-key-vault.md): when the Key Vault wiring changes. A Key Vault run
   needs an Azure account, so it isn't part of the per-release run, and its runbook keeps a
   record of each run.
+- [TestPyPI](runbook-testpypi.md): when the publishing wiring changes. A TestPyPI run leaves a
+  project on TestPyPI to delete by hand, so it isn't part of the per-release run either, and
+  its runbook keeps a record of each run.
 
 ## Your Part
 
-A run creates two repos per platform. The script checks Repo A, a copy at `HEAD`, on its own;
+A run creates two repos per platform, plus a Python repo on GitHub, which has its own script.
+The scripts check Repo A, a copy at `HEAD`, and the Python repo on their own;
 [Automated Checks](automated-checks.md) lists every check and the function that runs it. Your
 part is what a script can't do:
 

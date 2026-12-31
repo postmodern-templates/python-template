@@ -93,6 +93,12 @@ Record each run as a row in root `docs/`'s Test Records table only; `template/`'
 table stays empty, so descendants don't inherit this project's runs. `copier update` keeps the
 root rows (see [Managed files](#managed-files)).
 
+`runbook-testpypi.md` tests publishing to TestPyPI on demand in the same way, with a Test
+Records table kept the same way. **When a change touches the publishing wiring (either publish
+workflow, the `pypi` or `testpypi` environment, Publish Release's PyPI dispatch, or
+`scripts/check_dist.py`) or bumps `pypa/gh-action-pypi-publish` a major version, say that the
+TestPyPI test needs a run.**
+
 ## Renovate `schedule` cron syntax is not standard cron
 
 Renovate's `schedule` option (in `renovate.json` and `template/renovate.json.jinja`)
