@@ -86,6 +86,9 @@ nav = [
     { "Troubleshooting" = "maintaining/troubleshooting.md" },
   ] },
   { "Reference" = [
+{%- if api_docs %}
+    { "API Reference" = "reference/api.md" },
+{%- endif %}
     { "Features" = "reference/features.md" },
     { "Compatibility" = "reference/compatibility.md" },
     { "Secrets and Tokens" = "reference/token-permissions.md" },
@@ -192,6 +195,16 @@ canonical_version = "latest" # Canonical URLs point at latest, so search engines
 deploy_prefix = "" # Deploys versions at the root of gh-pages
 redirect_template = "" # Empty uses mike's built-in redirect page
 alias_type = "symlink" # Aliases (latest, dev) are symlinks to a version, not copies
+{%- endif %}
+{%- if api_docs %}
+
+# mkdocstrings renders reference/api.md's `::: {{ package_import_name }}` from the package's
+# docstrings. It reads src/ statically, so the docs build doesn't install the package.
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+docstring_style = "google"
 {%- endif %}
 
 # ── Extensions ──────────────────────────────────────────────────────────────────

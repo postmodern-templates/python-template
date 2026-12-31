@@ -267,6 +267,16 @@ locally.
 Copier asks it only on a project's first copy, and only for a Standard project; it defaults to
 None. After that, `pyproject.toml` owns the level: edit the classifier to change it.
 
+## `api_docs`: Yes / No
+
+Asked only for a Standard project that builds docs (`zensical_target` other than None). Yes adds
+`docs/reference/api.md`, whose `::: <import name>` [mkdocstrings](https://mkdocstrings.github.io/)
+replaces with the package's public API, rendered from its Google-style docstrings, and lists
+it in the nav under Reference. mkdocstrings-python joins Zensical's mise tool (its `with` list),
+since Zensical loads it as a plugin, and reads `src/` without installing the package. Zensical
+doesn't report a docstring mkdocstrings can't parse, so Ruff's `D` and `DOC` rules keep the
+docstrings sound. Defaults to no.
+
 ## `cli`: Yes / No
 
 Yes adds a command-line interface built with [cyclopts](https://cyclopts.readthedocs.io/):

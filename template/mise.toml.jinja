@@ -430,6 +430,11 @@ with = [
 
 [tools."pipx:zensical"]
 version = "0.1.5"
+{%- if api_docs %}
+# mkdocstrings-python renders reference/api.md from the package's docstrings; Zensical
+# loads it as a plugin, so it shares Zensical's environment.
+with = ["mkdocstrings-python==2.0.12"]
+{%- endif %}
 {%- endif %}
 {%- if docs_versioned %}
 

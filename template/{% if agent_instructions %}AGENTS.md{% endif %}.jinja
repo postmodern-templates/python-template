@@ -147,6 +147,12 @@ exemption; never remove the setting. PR Validation tests on each Python version 
 `pyproject.toml`'s classifiers list (`Programming Language :: Python :: 3.X`), as
 `mise run test-all` does locally, so code must run on the oldest of them. Monthly Maintenance's PR keeps those classifiers to the versions python.org
 maintains, and `requires-python`'s lower bound at the oldest; don't edit either by hand.
+{%- if api_docs %}
+
+`docs/reference/api.md` renders the package's public API from its docstrings with
+mkdocstrings, so write a Google-style docstring (`Args:`, `Returns:`, `Raises:`) for each
+public module, class, and function.
+{%- endif %}
 {%- if cli %}
 
 The command-line interface is in `src/{{ package_import_name }}/cli.py`, built with cyclopts: add a
