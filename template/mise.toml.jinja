@@ -152,6 +152,11 @@ run = "python scripts/python_versions.py --test"
 # wheel and each command it installs, as the publish workflows do before they upload.
 run = "python scripts/check_dist.py"
 
+[tasks.test-lowest]
+# Runs the tests on the oldest listed Python with each direct dependency at the lowest
+# version pyproject.toml allows, as PR Validation does, leaving uv.lock alone.
+run = "python scripts/python_versions.py --test --lowest-direct"
+
 [tasks.type-check]
 run = "uv run --locked ty check"
 {%- endif %}

@@ -171,9 +171,9 @@ jobs:
 
   # Branch protection requires this job, since the matrix's checks are named for
   # versions that come and go. A skipped python-tests means only mise's Python is
-  # maintained, which the tests job covers.
+  # maintained, which the tests job covers. It also gathers lowest-dependencies.
   python-tests-passed:
-    needs: [python-versions, python-tests]
+    needs: [python-versions, python-tests, lowest-dependencies]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -183,9 +183,29 @@ jobs:
         env:
           VERSIONS: {% raw %}${{ needs.python-versions.result }}{% endraw %}
           TESTS: {% raw %}${{ needs.python-tests.result }}{% endraw %}
+          LOWEST: {% raw %}${{ needs.lowest-dependencies.result }}{% endraw %}
         run: |
           if [ "$VERSIONS" != success ] || { [ "$TESTS" != success ] && [ "$TESTS" != skipped ]; }; then
             echo "::error::Listing Python versions: $VERSIONS; testing them: $TESTS."
             exit 1
           fi
+          if [ "$LOWEST" != success ]; then
+            echo "::error::Testing the lowest dependency versions: $LOWEST. Raise the lower bound that fails in pyproject.toml."
+            exit 1
+          fi
+
+  # Tests the oldest listed Python with each direct dependency at the lowest version
+  # pyproject.toml allows, which uv.lock's newest versions would hide. A failure means
+  # the code has outgrown a lower bound; raise it in pyproject.toml.
+  lowest-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          version: 2026.12.15 # jdx/mise
+      - name: Run Tests at the Lowest Dependency Versions
+        shell: bash
+        run: mise run test-lowest
 {%- endif %}

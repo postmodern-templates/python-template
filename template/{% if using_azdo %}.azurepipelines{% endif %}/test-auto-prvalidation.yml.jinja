@@ -234,4 +234,31 @@ stages:
               testResultsFormat: JUnit
               testResultsFiles: $(Agent.TempDirectory)/pytest-results.xml
               testRunTitle: Tests (Python $(PYTHON_VERSION))
+
+
+      # Tests the oldest listed Python with each direct dependency at the lowest version
+      # pyproject.toml allows, which uv.lock's newest versions would hide. A failure means
+      # the code has outgrown a lower bound; raise it in pyproject.toml.
+      - job: lowest_dependencies
+        timeoutInMinutes: 15
+        displayName: Lowest Dependency Versions
+{%- if using_key_vault %}
+        variables:
+          - template: templates/key-vault-settings.yml
+          - name: GITHUB_COM_TOKEN
+            value: $({% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %})
+{%- endif %}
+        steps:
+{%- if using_key_vault %}
+          - template: templates/key-vault-secrets.yml
+            parameters:
+              vaultName: {% raw %}${{ variables.KEY_VAULT_NAME }}{% endraw %}
+              serviceConnection: {% raw %}${{ variables.KEY_VAULT_SERVICE_CONNECTION }}{% endraw %}
+              secrets:
+                GITHUB_COM_TOKEN: {% raw %}${{ coalesce(variables.KEY_VAULT_SECRET_GITHUB_COM_TOKEN, 'GITHUB-COM-TOKEN') }}{% endraw %}
+{%- endif %}
+          - checkout: self
+          - template: templates/setup-mise.yml
+          - bash: mise run test-lowest
+            displayName: Run Tests at the Lowest Dependency Versions
 {%- endif %}

@@ -141,7 +141,7 @@ yet, add a targeted `ignore:` entry after `"error"` in `filterwarnings`.
 Add a dependency with `uv add`, never by editing `pyproject.toml` alone, and commit `uv.lock`
 with it: CI installs with `--locked`, which fails on a stale lockfile. Pin a development
 dependency exactly (`uv add --dev <package>==<version>`); give a runtime one a range, whose
-lower bound is the oldest version the code works with. `[tool.uv]`'s `exclude-newer` hides
+lower bound is the oldest version the code works with, which `mise run test-lowest` checks. `[tool.uv]`'s `exclude-newer` hides
 releases younger than 7 days, so a release that new needs an `exclude-newer-package`
 exemption; never remove the setting. PR Validation tests on each Python version that
 `pyproject.toml`'s classifiers list (`Programming Language :: Python :: 3.X`), as
