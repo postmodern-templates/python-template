@@ -896,6 +896,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#publishing-to-pypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Publishing to PyPI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1475,6 +1486,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#publishing-to-pypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Publishing to PyPI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1637,6 +1659,59 @@ covers only releases published after it's turned on.</p>
 <div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>gh<span class="w"> </span>release<span class="w"> </span>verify
 </span></code></pre></div>
 <p>Pass a tag, such as <code>gh release verify v1.2.0</code>, to check an older one.</p>
+<h2 id="publishing-to-pypi">Publishing to PyPI<a class="headerlink" href="#publishing-to-pypi" title="Permanent link">&para;</a></h2>
+<p>With <a href="../../reference/template-questions/#publish_to_pypi-yes-no"><code>publish_to_pypi</code></a>, each release, prereleases and maintenance lines' included,
+publishes the package to <a href="https://pypi.org/">PyPI</a>: the release workflow dispatches "Release
+(Auto): Publish to PyPI" on the release's tag, which builds the package at the tag's version
+and uploads it with a <a href="https://peps.python.org/pep-0740/">PEP 740</a> attestation. Each push to
+<code>main</code> publishes a development build to <a href="https://test.pypi.org/">TestPyPI</a>, versioned past the
+last release (<code>1.2.3</code> builds as <code>1.2.4.dev&lt;run number&gt;</code>).</p>
+<p>To install the newest one, set the package's name, the <code>name</code> in <code>pyproject.toml</code>:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">PACKAGE</span><span class="o">=</span>&lt;package&gt;
+</span></code></pre></div>
+<p>Then run:</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pip<span class="w"> </span>install<span class="w"> </span>--pre<span class="w"> </span>--index-url<span class="w"> </span>https://test.pypi.org/simple/<span class="w"> </span>--extra-index-url<span class="w"> </span>https://pypi.org/simple/<span class="w"> </span><span class="s2">"</span><span class="nv">$PACKAGE</span><span class="s2">"</span>
+</span></code></pre></div>
+<p>Both upload through <a href="https://docs.pypi.org/trusted-publishers/">trusted publishing</a>: PyPI
+accepts a short-lived token from GitHub's OIDC provider in place of a stored API token. Each
+index's trusted publisher names its workflow and an environment, <code>pypi</code> or <code>testpypi</code>, which
+<code>.github/settings.yml</code> limits to <code>v*</code> tags and <code>main</code>. Until a project adds them, each upload
+fails with <code>invalid-publisher</code>. To add them, on
+<a href="https://pypi.org/manage/account/publishing/">PyPI</a> and on
+<a href="https://test.pypi.org/manage/account/publishing/">TestPyPI</a>, add a pending publisher with:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>PyPI</th>
+<th>TestPyPI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyPI Project Name</td>
+<td>the <code>name</code> in <code>pyproject.toml</code></td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Owner and Repository name</td>
+<td>this repo's</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Workflow name</td>
+<td><code>release-auto-publishpypi.yml</code></td>
+<td><code>release-auto-publishtestpypi.yml</code></td>
+</tr>
+<tr>
+<td>Environment name</td>
+<td><code>pypi</code></td>
+<td><code>testpypi</code></td>
+</tr>
+</tbody>
+</table>
+<p>The first upload creates the project. If one fails, run "Release (Auto): Publish to PyPI" from
+the Actions tab on the release's tag (<strong>Use workflow from &gt; Tags</strong>) to publish it again.</p>
 
 
 

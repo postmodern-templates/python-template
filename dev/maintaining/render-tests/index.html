@@ -1823,6 +1823,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A release bumps <code>pyproject.toml</code> and the project's own entry in <code>uv.lock</code>, by its normalized name</td>
 </tr>
 <tr>
+<td><code>test_pypi_publishing</code></td>
+<td>A public GitHub Standard project with releases publishes to PyPI from a release tag and to TestPyPI from <code>main</code>: each upload job alone gets an OIDC token, in an environment <code>settings.yml</code> limits to <code>v*</code> tags or <code>main</code>, and both release paths dispatch the PyPI workflow; every other project, and one that answers no to <code>publish_to_pypi</code>, gets none of it</td>
+</tr>
+<tr>
 <td><code>test_template_projects_get_no_package</code></td>
 <td>A Template project gets no <code>pyproject.toml</code> or <code>src/</code></td>
 </tr>
