@@ -24,7 +24,15 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
 ]
+{%- if cli %}
+dependencies = ["cyclopts>=5.10"]
+
+# The command `pip install` puts on PATH.
+[project.scripts]
+{{ package_name | lower | regex_replace('[-_.]+', '-') }} = "{{ package_import_name }}.cli:app"
+{%- else %}
 dependencies = []
+{%- endif %}
 
 [dependency-groups]
 dev = [

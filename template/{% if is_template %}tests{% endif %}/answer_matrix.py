@@ -43,6 +43,8 @@ ANSWER_MATRIX = [
         # The only entry with a package name of its own; the rest use repo_name's
         # default. Its capitals and runs of separators normalize in the import name.
         "package_name": "Render_Test..Pkg",
+        # The only entry with a CLI, so the end-to-end test runs its command.
+        "cli": True,
         "developer_platform": "GitHub",
         "github_username": "octocat",
         "project_type": "Standard",

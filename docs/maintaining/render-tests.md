@@ -83,9 +83,10 @@ Checks the Python package that Standard projects get.
 | `test_python_versions_copy_starts_at_oldest` | A copy raises `requires-python` to the oldest maintained minor and lists each one, and changes nothing when endoflife.date is unreachable |
 | `test_monthly_maintenance_updates_python_versions` | Monthly Maintenance's Python Versions Update job opens a PR for a change to the supported versions, and on Azure DevOps notifies `APPRISE_URL`; a manual run can pick it alone |
 | `test_knope_versions_the_package` | A release bumps `pyproject.toml` and the project's own entry in `uv.lock`, by its normalized name |
+| `test_cli_layout` | A project that answers yes to `cli` gets cyclopts, a command named for the package's normalized name, `__main__.py`, and `tests/test_cli.py`; one that answers no has no runtime dependencies or command |
 | `test_pypi_publishing` | A public GitHub Standard project with releases publishes to PyPI from a release tag and to TestPyPI from `main`: each upload job alone gets an OIDC token, in an environment `settings.yml` limits to `v*` tags or `main`, and both release paths dispatch the PyPI workflow; every other project, and one that answers no to `publish_to_pypi`, gets none of it |
 | `test_template_projects_get_no_package` | A Template project gets no `pyproject.toml` or `src/` |
-| `test_starter_project_passes_its_checks` | The starter package locks with uv, passes its tests (writing `coverage.xml`) and ty, its `uv.lock` matches Knope's regex, and `python_versions.py --update` leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date |
+| `test_starter_project_passes_its_checks` | The starter package locks with uv, passes its tests (writing `coverage.xml`) and ty, its command and `python -m` run, its `uv.lock` matches Knope's regex, and `python_versions.py --update` leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date |
 
 ## `tests/test_validators.py`
 

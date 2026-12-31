@@ -69,6 +69,11 @@ Build your own template from this one; it can keep receiving this template's upd
 - Builds via [uv](https://docs.astral.sh/uv/)'s `uv_build` backend; `uv.lock` pins every dependency, and CI installs from it with `--locked`
 - Tests via [pytest](https://docs.pytest.org/) (`mise run test`), which PR Validation runs, in parallel, on each Python minor version that `pyproject.toml`'s `Programming Language :: Python :: 3.X` classifiers list. Monthly Maintenance keeps that list to the versions python.org maintains, per [endoflife.date](https://endoflife.date/python), that `requires-python` allows, and `requires-python`'s lower bound to the oldest of them. When a version is released, it opens a PR that adds it to the classifiers; when one reaches its end of life, the PR drops it and raises `requires-python` past it{% if is_template and covers_azdo %}. On Azure DevOps it also notifies `APPRISE_URL`{% elif using_azdo %}, and notifies `APPRISE_URL`{% endif %}. PR Validation warns when `requires-python` allows a version older than every listed one. A new project starts with every maintained version listed, and `requires-python` at the oldest
 - Type checking via [ty](https://github.com/astral-sh/ty) (`mise run type-check`), on each commit that changes Python and in every PR Validation run
+{%- if is_template %}
+- With [`cli`](template-questions.md#cli-yes-no), a command-line interface built with [cyclopts](https://cyclopts.readthedocs.io/), installed as a command named for the package, with a sample command and its tests
+{%- elif cli %}
+- A command-line interface built with [cyclopts](https://cyclopts.readthedocs.io/), installed as the `{{ package_name | lower | regex_replace('[-_.]+', '-') }}` command; see [Command-Line Interface](../maintaining/development.md#command-line-interface)
+{%- endif %}
 {%- if is_template or releases %}
 - {% if is_template %}With releases, Knope{% else %}Knope{% endif %} bumps the version in `pyproject.toml` and `uv.lock` along with the changelog
 {%- endif %}
