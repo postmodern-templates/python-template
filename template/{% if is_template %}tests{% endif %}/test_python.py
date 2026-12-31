@@ -463,6 +463,34 @@ def test_cli_layout(rendered, answers):
     assert project["project"]["scripts"] == {command: f"{module}.cli:app"}  # noqa: S101
 
 
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_project_urls(rendered, answers):
+    """A GitHub project lists its source, issues, docs, and changelog for PyPI.
+
+    The labels are PEP 753's well-known ones. A project whose docs are on GitHub Pages
+    links them as its homepage too. Azure DevOps projects never publish, so they list
+    none.
+    """
+    project = tomllib.loads((rendered / "pyproject.toml").read_text("utf-8"))
+    urls = project["project"].get("urls")
+    if answers["developer_platform"] != "GitHub":
+        assert urls is None  # noqa: S101
+        return
+    repo = f"https://github.com/{answers['github_username']}/{answers['repo_name']}"
+    expected = {
+        "Documentation": f"{repo}/tree/main/docs",
+        "Source": repo,
+        "Issues": f"{repo}/issues",
+    }
+    if answers.get("zensical_target") == "GitHub Pages":
+        root = f"https://{answers['github_username']}.github.io/{answers['repo_name']}/"
+        latest = "latest/" if answers.get("releases", True) else ""
+        expected |= {"Homepage": root, "Documentation": root + latest}
+    if answers.get("releases", True):
+        expected["Changelog"] = f"{repo}/blob/main/CHANGELOG.md"
+    assert urls == expected  # noqa: S101
+
+
 STARTER_ENTRY = "github-standard-private-none-docs-site-stable"
 
 
