@@ -61,6 +61,10 @@ Run any of these with `mise run <task>`.
 | `integration-test-cleanup-gh` / `integration-test-cleanup-azdo` | Deletes every integration-test repo (and, on Azure DevOps, pipeline), including those of a run that stopped partway |
 | `integration-test-key-vault-gh` / `integration-test-key-vault-azdo` | Creates a throwaway repo that reads its CI secrets from Azure Key Vault, and checks them, on demand; see [the Key Vault runbook](integration-testing/runbook-key-vault.md) |
 | `integration-test-key-vault-cleanup-gh` / `integration-test-key-vault-cleanup-azdo` | Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created |
+| `integration-test-python` | Creates a throwaway Standard repo from this template and checks its Python CI, maintenance, and release; see [the GitHub runbook](integration-testing/runbook-github.md#python-repo) |
+| `integration-test-python-cleanup` | Deletes every Python integration-test repo, including those of a run that stopped partway |
+| `integration-test-testpypi` | Creates a throwaway repo that publishes to TestPyPI, and checks its uploads, on demand; see [the TestPyPI runbook](integration-testing/runbook-testpypi.md) |
+| `integration-test-testpypi-cleanup` | Deletes every TestPyPI integration-test repo, and lists their TestPyPI projects to delete by hand |
 
 ## Adding a Dependency or Tool
 

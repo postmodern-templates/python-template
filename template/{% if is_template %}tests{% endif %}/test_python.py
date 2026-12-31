@@ -580,8 +580,10 @@ def test_knope_versions_the_package(rendered, answers):
     assert match["version"] == "1.2.3"
 
 
-def _integration_test_python(rendered: Path, monkeypatch):
-    """Import a Template render's scripts/integration_test_python.py.
+def _integration_test_python(
+    rendered: Path, monkeypatch, name: str = "integration_test_python"
+):
+    """Import a Template render's scripts/integration_test_python.py, or another.
 
     Returns:
         The module.
@@ -589,13 +591,13 @@ def _integration_test_python(rendered: Path, monkeypatch):
     """
     scripts = rendered / "scripts"
     monkeypatch.syspath_prepend(str(scripts))
-    for name in (
+    for sibling in (
         "console", "azure_cli", "docs_links", "repo_edits", "web_checks",
         "integration_test_github",
     ):  # fmt: skip
-        monkeypatch.delitem(sys.modules, name, raising=False)
+        monkeypatch.delitem(sys.modules, sibling, raising=False)
     spec = importlib.util.spec_from_file_location(
-        "integration_test_python_under_test", scripts / "integration_test_python.py"
+        f"{name}_under_test", scripts / f"{name}.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -642,6 +644,47 @@ def test_python_integration_test_edits(rendered, answers, standard_render, monke
     )
     assert script.locked_version(lock, "My_Package") == "0.1.0"
     assert script.locked_version(lock, "missing") is None
+
+
+@pytest.mark.parametrize("answers", rendered_params(lambda a: not _is_standard(a)))
+def test_testpypi_integration_test_helpers(rendered, answers, monkeypatch):
+    """The TestPyPI integration test names its project and versions as PyPI does.
+
+    It checks each file's Integrity API provenance against the repo's TestPyPI
+    workflow and environment, and prints a row for the runbook's Test Records.
+    """
+    script = _integration_test_python(
+        rendered, monkeypatch, "integration_test_testpypi"
+    )
+    assert script.project_name("My_Repo..Test") == "my-repo-test"
+    assert script.dev_version("0.0.0", 7) == "0.0.1.dev7"
+    assert script.dev_version("1.2.3", 41) == "1.2.4.dev41"
+    good = {
+        "kind": "GitHub",
+        "repository": "Octo/Repo",
+        "workflow": "release-auto-publishtestpypi.yml",
+        "environment": "testpypi",
+    }
+    assert (
+        script.publisher_mismatches(
+            {"attestation_bundles": [{"publisher": good}]}, "octo/repo"
+        )
+        == []
+    )
+    assert script.publisher_mismatches({}, "octo/repo") == ["no attestation bundle"]
+    other = {**good, "environment": "pypi"}
+    assert (
+        len(
+            script.publisher_mismatches(
+                {"attestation_bundles": [{"publisher": other}]}, "octo/repo"
+            )
+        )
+        == 1
+    )
+    row = script.record_row("abc1234", ["a", "b"])
+    assert re.fullmatch(
+        r"\| \d{4}-\d{2}-\d{2} \| abc1234 \| Failed \(2 checks\) \|  \|", row
+    )
 
 
 @pytest.mark.parametrize("answers", rendered_params(lambda a: not _is_standard(a)))

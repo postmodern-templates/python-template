@@ -155,6 +155,28 @@ flag "--owner <owner>" help="User or organization for the test repo" default="po
 '''
 run = "python scripts/integration_test_python.py --cleanup --repo-prefix python-template"
 
+[tasks.integration-test-testpypi]
+# Verifies publishing to TestPyPI, on demand rather than every release: see
+# https://postmodern-templates.github.io/python-template/latest/maintaining/integration-testing/runbook-testpypi/
+# for when, and to record the run. Asks you to add a pending publisher on TestPyPI,
+# creates a Standard test repo with publish_to_pypi on, and checks that its pushes to
+# main publish attested development builds. The repo stays for inspection; delete it
+# with `mise run integration-test-testpypi-cleanup`.
+# The repo goes under this repo's owner; pass --owner for another user or organization.
+usage = '''
+flag "--owner <owner>" help="User or organization for the test repo" default="postmodern-templates"
+'''
+run = "python scripts/integration_test_testpypi.py --source https://github.com/postmodern-templates/python-template --repo-prefix python-template"
+
+[tasks.integration-test-testpypi-cleanup]
+# Deletes every repo integration-test-testpypi created, including those of a run that
+# stopped partway, after listing them and asking, then lists their TestPyPI projects to
+# delete by hand. Pass the same --owner as that run.
+usage = '''
+flag "--owner <owner>" help="User or organization for the test repo" default="postmodern-templates"
+'''
+run = "python scripts/integration_test_testpypi.py --cleanup --repo-prefix python-template"
+
 [tasks.integration-test-azdo]
 # Verifies a release candidate on main before a release. Creates two test repos from
 # this template and runs every automated check against Repo A, a copy at HEAD. Repo B

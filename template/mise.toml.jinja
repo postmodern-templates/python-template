@@ -230,6 +230,28 @@ usage = '''
 flag "--owner <owner>" help="User or organization for the test repo"{% if using_github %} default="{{ github_repo_owner }}"{% endif %}
 '''
 run = "python scripts/integration_test_python.py --cleanup --repo-prefix {{ repo_name }}"
+
+[tasks.integration-test-testpypi]
+# Verifies publishing to TestPyPI, on demand rather than every release: see
+# {{ docs_url }}maintaining/integration-testing/runbook-testpypi{{ docs_page_suffix }}
+# for when, and to record the run. Asks you to add a pending publisher on TestPyPI,
+# creates a Standard test repo with publish_to_pypi on, and checks that its pushes to
+# main publish attested development builds. The repo stays for inspection; delete it
+# with `mise run integration-test-testpypi-cleanup`.
+# The repo goes under this repo's owner; pass --owner for another user or organization.
+usage = '''
+flag "--owner <owner>" help="User or organization for the test repo"{% if using_github %} default="{{ github_repo_owner }}"{% endif %}
+'''
+run = "python scripts/integration_test_testpypi.py --source {% if using_github %}https://github.com/{{ github_repo_owner }}/{{ repo_name }}{% elif using_azdo %}git+https://dev.azure.com/{{ azdo_org }}/{{ azdo_project_encoded }}/_git/{{ repo_name }}{% endif %} --repo-prefix {{ repo_name }}"
+
+[tasks.integration-test-testpypi-cleanup]
+# Deletes every repo integration-test-testpypi created, including those of a run that
+# stopped partway, after listing them and asking, then lists their TestPyPI projects to
+# delete by hand. Pass the same --owner as that run.
+usage = '''
+flag "--owner <owner>" help="User or organization for the test repo"{% if using_github %} default="{{ github_repo_owner }}"{% endif %}
+'''
+run = "python scripts/integration_test_testpypi.py --cleanup --repo-prefix {{ repo_name }}"
 {%- if covers_azdo %}
 
 [tasks.integration-test-azdo]
