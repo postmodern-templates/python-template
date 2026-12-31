@@ -824,6 +824,8 @@
       
         
       
+        
+      
     
     
     
@@ -943,6 +945,33 @@
     
   
   Runbook: Azure Key Vault
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./runbook-testpypi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Runbook: TestPyPI
 
     
   </span>
@@ -1447,6 +1476,8 @@
       
         
       
+        
+      
     
     
     
@@ -1491,9 +1522,13 @@ release is tested on both.</p>
 <li><a href="runbook-key-vault/">Azure Key Vault</a>: when the Key Vault wiring changes. A Key Vault run
   needs an Azure account, so it isn't part of the per-release run, and its runbook keeps a
   record of each run.</li>
+<li><a href="runbook-testpypi/">TestPyPI</a>: when the publishing wiring changes. A TestPyPI run leaves a
+  project on TestPyPI to delete by hand, so it isn't part of the per-release run either, and
+  its runbook keeps a record of each run.</li>
 </ul>
 <h2 id="your-part">Your Part<a class="headerlink" href="#your-part" title="Permanent link">&para;</a></h2>
-<p>A run creates two repos per platform. The script checks Repo A, a copy at <code>HEAD</code>, on its own;
+<p>A run creates two repos per platform, plus a Python repo on GitHub, which has its own script.
+The scripts check Repo A, a copy at <code>HEAD</code>, and the Python repo on their own;
 <a href="automated-checks/">Automated Checks</a> lists every check and the function that runs it. Your
 part is what a script can't do:</p>
 <ul>

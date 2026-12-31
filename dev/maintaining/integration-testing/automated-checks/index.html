@@ -18,7 +18,7 @@
       
       
       
-        <link rel="prev" href="../runbook-key-vault/">
+        <link rel="prev" href="../runbook-testpypi/">
       
       
         <link rel="next" href="../../troubleshooting/">
@@ -824,6 +824,8 @@
       
         
       
+        
+      
     
     
     
@@ -959,6 +961,33 @@
                   
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../runbook-testpypi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Runbook: TestPyPI
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
     
   
   
@@ -1071,6 +1100,17 @@
     <span class="md-ellipsis">
       <span class="md-typeset">
         Azure Key Vault
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testpypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        TestPyPI
       </span>
     </span>
   </a>
@@ -1477,6 +1517,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#testpypi" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        TestPyPI
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1563,6 +1614,8 @@
       
         
           
+        
+      
         
       
         
@@ -1901,6 +1954,35 @@ CI secrets from a vault, under names that start with the repo's.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="testpypi">TestPyPI<a class="headerlink" href="#testpypi" title="Permanent link">&para;</a></h2>
+<p>In <code>scripts/integration_test_testpypi.py</code>. Each run creates one Standard repo on GitHub with
+<code>publish_to_pypi</code> on, after you add it as a pending publisher on TestPyPI.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The copy's first push to <code>main</code> runs the TestPyPI workflow, which succeeds</td>
+<td><code>publish_run()</code></td>
+</tr>
+<tr>
+<td>TestPyPI lists that development build, versioned past the last release with the run's number, with an sdist and a wheel</td>
+<td><code>check_upload()</code></td>
+</tr>
+<tr>
+<td>TestPyPI's Integrity API records each file's attestation as published by the repo's TestPyPI workflow and <code>testpypi</code> environment</td>
+<td><code>check_upload()</code></td>
+</tr>
+<tr>
+<td>A merge to <code>main</code> publishes another development build, with the same checks</td>
+<td><code>verify_testpypi()</code></td>
+</tr>
+</tbody>
+</table>
 
 
 
@@ -1940,7 +2022,7 @@ CI secrets from a vault, under names that start with the repo's.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../runbook-key-vault/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Runbook: Azure Key Vault">
+          <a href="../runbook-testpypi/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Runbook: TestPyPI">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1950,7 +2032,7 @@ CI secrets from a vault, under names that start with the repo's.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Runbook: Azure Key Vault
+                Runbook: TestPyPI
               </div>
             </div>
           </a>

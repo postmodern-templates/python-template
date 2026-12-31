@@ -954,6 +954,8 @@
       
         
       
+        
+      
     
     
     
@@ -1073,6 +1075,33 @@
     
   
   Runbook: Azure Key Vault
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integration-testing/runbook-testpypi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Runbook: TestPyPI
 
     
   </span>
@@ -1718,6 +1747,22 @@ commit message on <code>main</code>.</p>
 <tr>
 <td><code>integration-test-key-vault-cleanup-gh</code> / <code>integration-test-key-vault-cleanup-azdo</code></td>
 <td>Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created</td>
+</tr>
+<tr>
+<td><code>integration-test-python</code></td>
+<td>Creates a throwaway Standard repo from this template and checks its Python CI, maintenance, and release; see <a href="../integration-testing/runbook-github/#python-repo">the GitHub runbook</a></td>
+</tr>
+<tr>
+<td><code>integration-test-python-cleanup</code></td>
+<td>Deletes every Python integration-test repo, including those of a run that stopped partway</td>
+</tr>
+<tr>
+<td><code>integration-test-testpypi</code></td>
+<td>Creates a throwaway repo that publishes to TestPyPI, and checks its uploads, on demand; see <a href="../integration-testing/runbook-testpypi/">the TestPyPI runbook</a></td>
+</tr>
+<tr>
+<td><code>integration-test-testpypi-cleanup</code></td>
+<td>Deletes every TestPyPI integration-test repo, and lists their TestPyPI projects to delete by hand</td>
 </tr>
 </tbody>
 </table>

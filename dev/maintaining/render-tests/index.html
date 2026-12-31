@@ -926,6 +926,8 @@
       
         
       
+        
+      
     
     
     
@@ -1045,6 +1047,33 @@
     
   
   Runbook: Azure Key Vault
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../integration-testing/runbook-testpypi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Runbook: TestPyPI
 
     
   </span>
@@ -1861,6 +1890,10 @@ lists combinations the questions' validators must reject.</p>
 <tr>
 <td><code>test_python_integration_test_edits</code></td>
 <td>The Python integration test's helpers drop a version's classifier and change the Free Threading level in a real Standard <code>pyproject.toml</code>, name the PR Validation jobs each listed version gets, and read the package's version from <code>uv.lock</code></td>
+</tr>
+<tr>
+<td><code>test_testpypi_integration_test_helpers</code></td>
+<td>The TestPyPI integration test's helpers name the project and development versions as PyPI does, check each file's Integrity API provenance against the repo's TestPyPI workflow and environment, and print the runbook's Test Records row</td>
 </tr>
 <tr>
 <td><code>test_template_projects_get_no_package</code></td>
