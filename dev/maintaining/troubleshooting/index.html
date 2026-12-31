@@ -1580,6 +1580,15 @@ dependency appears, with the right version, in the <code>packageFiles with updat
 doesn't, Renovate can't see it; see
 <a href="../development/#adding-a-dependency-or-tool">Adding a Dependency or Tool</a>. If it does, on GitHub check
 that the Renovate app has access to this repo.</p>
+<p><strong>uv can't find a version that was just released.</strong> A Standard project's
+<code>exclude-newer = "7 days"</code> hides every release younger than 7 days, so <code>uv add</code> and <code>uv lock</code>
+fail with <code>filtered by exclude-newer</code> and name the release they skipped. Renovate raises a
+vulnerability fix without waiting, so its <code>uv.lock</code> update fails the same way. To take that
+release, exempt its package in <code>pyproject.toml</code>'s <code>[tool.uv]</code> table, with today's date
+(<code>YYYY-MM-DD</code>), which admits every release uploaded before it:</p>
+<div class="language-toml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">exclude-newer-package</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="err">&lt;</span><span class="n">package</span><span class="err">&gt;</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"&lt;today's date&gt;"</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre></div>
+<p>Then run <code>uv lock</code>, and remove the exemption once the release is 7 days old.</p>
 <p><strong>CI fails with <code>&lt;tool&gt;@&lt;version&gt; is not in the lockfile</code>.</strong> A pin in <code>mise.toml</code> or
 <code>mise.ci.toml</code> changed without its lockfile, and CI installs with <code>--locked</code>. Run
 <code>mise run lock</code>, then commit <code>mise.lock</code>, <code>mise.ci.lock</code>, and <code>.mise/locks/</code>.</p>
