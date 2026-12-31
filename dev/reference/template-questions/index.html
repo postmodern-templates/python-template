@@ -1367,6 +1367,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pypi_publish_review-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>pypi_publish_review</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1783,6 +1794,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#pypi_publish_review-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>pypi_publish_review</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2083,6 +2105,14 @@ it only for a public Standard project on GitHub that publishes releases, and def
 Before the first publish, add the repo as a trusted publisher on PyPI and TestPyPI; the setup
 checklist says how.</p>
 <p>An Azure DevOps project, which is always private, never publishes to a public index.</p>
+<h2 id="pypi_publish_review-yes-no"><code>pypi_publish_review</code>: Yes / No<a class="headerlink" href="#pypi_publish_review-yes-no" title="Permanent link">&para;</a></h2>
+<p>Asked only with <code>publish_to_pypi</code>. Yes requires a person to approve each PyPI publish:
+<code>.github/settings.yml</code> names the project's owner (<code>github_username</code>) as a reviewer on the
+<code>pypi</code> environment, so each "Release (Auto): Publish to PyPI" run waits at its publish job until
+they approve it. Anyone with write access can create a <code>v*</code> tag, and the publish workflow runs
+from the tag's commit, so without a reviewer a tag on a commit with an edited workflow could
+publish. Self-review stays allowed, so a solo maintainer approves their own releases. TestPyPI's
+development builds never wait. Defaults to no.</p>
 
 
 

@@ -1711,6 +1711,9 @@ fails with <code>invalid-publisher</code>. To add them, on
 </tr>
 </tbody>
 </table>
+<p>With <a href="../../reference/template-questions/#pypi_publish_review-yes-no"><code>pypi_publish_review</code></a>, each publish to PyPI waits for a reviewer named on the <code>pypi</code>
+environment in <code>.github/settings.yml</code>: in the "Release (Auto): Publish to PyPI" run, choose
+<strong>Review deployments</strong>, then approve <code>pypi</code>.</p>
 <p>The first upload creates the project. If one fails, run "Release (Auto): Publish to PyPI" from
 the Actions tab on the release's tag (<strong>Use workflow from &gt; Tags</strong>) to publish it again.</p>
 <p>A version's files on PyPI never change: PyPI rejects a file whose name it has seen, even after

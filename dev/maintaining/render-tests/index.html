@@ -1836,7 +1836,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_pypi_publishing</code></td>
-<td>A public GitHub Standard project with releases publishes to PyPI from a release tag and to TestPyPI from <code>main</code>: each upload job alone gets an OIDC token, in an environment <code>settings.yml</code> limits to <code>v*</code> tags or <code>main</code>, each build runs <code>mise run test-dist</code> before upload, both release paths dispatch the PyPI workflow, and <code>SECURITY.md</code> shows how to verify a file's attestation; every other project, and one that answers no to <code>publish_to_pypi</code>, gets none of it</td>
+<td>A public GitHub Standard project with releases publishes to PyPI from a release tag and to TestPyPI from <code>main</code>: each upload job alone gets an OIDC token, in an environment <code>settings.yml</code> limits to <code>v*</code> tags or <code>main</code>, with <code>pypi_publish_review</code> the <code>pypi</code> environment requires the owner's approval, each build runs <code>mise run test-dist</code> before upload, both release paths dispatch the PyPI workflow, and <code>SECURITY.md</code> shows how to verify a file's attestation; every other project, and one that answers no to <code>publish_to_pypi</code>, gets none of it</td>
 </tr>
 <tr>
 <td><code>test_template_projects_get_no_package</code></td>
