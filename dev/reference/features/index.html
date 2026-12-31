@@ -1302,6 +1302,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python Package
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repository-management" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1675,6 +1686,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python Package
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repository-management" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1866,9 +1888,18 @@
 <h3 id="ai-agent-instructions">AI Agent Instructions<a class="headerlink" href="#ai-agent-instructions" title="Permanent link">&para;</a></h3>
 <p>Optionally (via <a href="../template-questions/#agent_instructions-yes-no"><code>agent_instructions</code></a>), an <code>AGENTS.md</code> describes the project's conventions for AI coding agents.</p>
 <h3 id="code-coverage-reporting">Code Coverage Reporting<a class="headerlink" href="#code-coverage-reporting" title="Permanent link">&para;</a></h3>
-<p>Optionally (via <a href="../template-questions/#code_coverage-yes-no"><code>code_coverage</code></a>), PR validation publishes a Cobertura <code>coverage.xml</code> from the repo root to <a href="https://about.codecov.io/">Codecov</a> on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. Your own test command produces the file.</p>
+<p>Optionally (via <a href="../template-questions/#code_coverage-yes-no"><code>code_coverage</code></a>), PR validation publishes a Cobertura <code>coverage.xml</code> from the repo root to <a href="https://about.codecov.io/">Codecov</a> on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. In a Standard project, <a href="https://github.com/pytest-dev/pytest-cov">pytest-cov</a> writes it on every test run; a Template project's own test command has to produce it.</p>
 <h3 id="azure-key-vault-secrets">Azure Key Vault Secrets<a class="headerlink" href="#azure-key-vault-secrets" title="Permanent link">&para;</a></h3>
 <p>Optionally (via <a href="../template-questions/#secrets_store-platform-secrets-azure-key-vault"><code>secrets_store</code></a>), CI reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored on either platform. See <a href="../../secret-management/azure-key-vault/">Azure Key Vault</a>.</p>
+<h2 id="python-package">Python Package<a class="headerlink" href="#python-package" title="Permanent link">&para;</a></h2>
+<p>A Standard project is a Python package, named by <a href="../template-questions/#package_name"><code>package_name</code></a>:</p>
+<ul>
+<li>A <code>src/</code> layout, with a <code>py.typed</code> marker so type checkers read the package's annotations</li>
+<li>Builds via <a href="https://docs.astral.sh/uv/">uv</a>'s <code>uv_build</code> backend; <code>uv.lock</code> pins every dependency, and CI installs from it with <code>--locked</code></li>
+<li>Tests via <a href="https://docs.pytest.org/">pytest</a> (<code>mise run test</code>), which PR Validation runs, in parallel, on each Python minor version that <code>pyproject.toml</code>'s <code>Programming Language :: Python :: 3.X</code> classifiers list. Monthly Maintenance keeps that list to the versions python.org maintains, per <a href="https://endoflife.date/python">endoflife.date</a>, that <code>requires-python</code> allows, and <code>requires-python</code>'s lower bound to the oldest of them. When a version is released, it opens a PR that adds it to the classifiers; when one reaches its end of life, the PR drops it and raises <code>requires-python</code> past it. On Azure DevOps it also notifies <code>APPRISE_URL</code>. PR Validation warns when <code>requires-python</code> allows a version older than every listed one. A new project starts with every maintained version listed, and <code>requires-python</code> at the oldest</li>
+<li>Type checking via <a href="https://github.com/astral-sh/ty">ty</a> (<code>mise run type-check</code>), on each commit that changes Python and in every PR Validation run</li>
+<li>With releases, Knope bumps the version in <code>pyproject.toml</code> and <code>uv.lock</code> along with the changelog</li>
+</ul>
 <h2 id="repository-management">Repository Management<a class="headerlink" href="#repository-management" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Creation of new repos and branches</li>
@@ -1908,7 +1939,8 @@
 <li><code>.github/settings.yml</code> validation via <a href="https://github.com/babarot/gh-infra">gh-infra</a> (GitHub only); PR Validation also reminds you to apply a changed file after merging</li>
 <li>Link checking via <a href="https://github.com/lycheeverse/lychee">lychee</a></li>
 <li>Markdown linting via <a href="https://github.com/rvben/rumdl">rumdl</a></li>
-<li>Python linting and formatting via <a href="https://github.com/astral-sh/ruff">Ruff</a> (Template projects only)</li>
+<li>Python linting and formatting via <a href="https://github.com/astral-sh/ruff">Ruff</a></li>
+<li>Python type checking via <a href="https://github.com/astral-sh/ty">ty</a> (Standard projects only)</li>
 <li>Secret scanning via <a href="https://github.com/betterleaks/betterleaks">betterleaks</a>, which also runs in PR Validation; see <a href="../../secret-management/#keeping-secrets-out-of-the-repo">Secret Management</a></li>
 <li>Shell script linting via <a href="https://github.com/koalaman/shellcheck">ShellCheck</a></li>
 <li>Spell checking via <a href="https://github.com/crate-ci/typos">typos</a></li>
@@ -1930,7 +1962,7 @@
 </ul>
 <h2 id="support-files">Support Files<a class="headerlink" href="#support-files" title="Permanent link">&para;</a></h2>
 <ul>
-<li><code>.gitignore</code>, set to ignore macOS <code>.DS_Store</code> files, Windows <code>Thumbs.db</code> files, and tool caches (plus Python bytecode caches in Template projects)</li>
+<li><code>.gitignore</code>, set to ignore macOS <code>.DS_Store</code> files, Windows <code>Thumbs.db</code> files, tool caches, and Python bytecode caches, plus, in Standard projects, <code>.venv/</code> and build output</li>
 <li><code>CHANGELOG.md</code>, maintained by Knope</li>
 <li><code>AGENTS.md</code>, instructions for AI coding agents</li>
 <li><code>CODE_OF_CONDUCT.md</code>, derived from <a href="https://www.contributor-covenant.org/">The Contributor Covenant</a> (public projects only)</li>

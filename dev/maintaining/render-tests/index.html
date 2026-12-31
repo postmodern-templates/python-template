@@ -810,6 +810,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#teststest_pythonpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>tests/test_python.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#teststest_validatorspy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1432,6 +1443,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#teststest_pythonpy" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>tests/test_python.py</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#teststest_validatorspy" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1666,7 +1688,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_hook_tools_available</code></td>
-<td>Every prek hook's tool is installed by mise</td>
+<td>Every tool a prek hook runs is installed by mise</td>
 </tr>
 <tr>
 <td><code>test_prek_pins_renovate_can_update</code></td>
@@ -1739,6 +1761,74 @@ lists combinations the questions' validators must reject.</p>
 <tr>
 <td><code>test_before_migrations_read_no_answers</code></td>
 <td>No before-stage migration's <code>when:</code> reads an answer, which Copier leaves unset there</td>
+</tr>
+</tbody>
+</table>
+<h2 id="teststest_pythonpy"><code>tests/test_python.py</code><a class="headerlink" href="#teststest_pythonpy" title="Permanent link">&para;</a></h2>
+<p>Checks the Python package that Standard projects get.</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_package_layout</code></td>
+<td><code>pyproject.toml</code> names the package by <code>package_name</code>, and <code>src/</code> holds it, with <code>py.typed</code>, under its import name</td>
+</tr>
+<tr>
+<td><code>test_ci_tests_every_maintained_python</code></td>
+<td>PR Validation tests each Python version <code>pyproject.toml</code>'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires <code>python-tests-passed</code>, which gathers the matrix's results</td>
+</tr>
+<tr>
+<td><code>test_python_versions_maintained</code></td>
+<td><code>python_versions.py</code> supports each maintained Python 3 minor that <code>requires-python</code> allows, across its specifier forms, given fixed endoflife.date data</td>
+</tr>
+<tr>
+<td><code>test_python_versions_rejects_unknown_specifier</code></td>
+<td><code>python_versions.py</code> fails on a <code>requires-python</code> form it can't read</td>
+</tr>
+<tr>
+<td><code>test_python_versions_ci_output</code></td>
+<td><code>python_versions.py</code> writes GitHub's JSON list output and Azure Pipelines' matrix variable</td>
+</tr>
+<tr>
+<td><code>test_python_versions_warns_of_untested</code></td>
+<td><code>python_versions.py</code> warns when <code>requires-python</code> allows a version older than every listed one</td>
+</tr>
+<tr>
+<td><code>test_python_versions_update_writes_the_pr</code></td>
+<td>A change to the maintained versions rewrites the classifiers as tombi formats them, raises <code>requires-python</code> past a version at its end of life, and writes the PR's title and body; no change writes no PR</td>
+</tr>
+<tr>
+<td><code>test_python_versions_raise_floor</code></td>
+<td><code>python_versions.py</code> raises <code>requires-python</code>'s lower bound to the oldest listed minor, never lowers it, and keeps its other clauses, across its specifier forms</td>
+</tr>
+<tr>
+<td><code>test_python_versions_describe_floor_only</code></td>
+<td>Raising <code>requires-python</code> with no change to the listed versions still gets a PR title</td>
+</tr>
+<tr>
+<td><code>test_python_versions_copy_starts_at_oldest</code></td>
+<td>A copy raises <code>requires-python</code> to the oldest maintained minor and lists each one, and changes nothing when endoflife.date is unreachable</td>
+</tr>
+<tr>
+<td><code>test_monthly_maintenance_updates_python_versions</code></td>
+<td>Monthly Maintenance's Python Versions Update job opens a PR for a change to the supported versions, and on Azure DevOps notifies <code>APPRISE_URL</code>; a manual run can pick it alone</td>
+</tr>
+<tr>
+<td><code>test_knope_versions_the_package</code></td>
+<td>A release bumps <code>pyproject.toml</code> and the project's own entry in <code>uv.lock</code>, by its normalized name</td>
+</tr>
+<tr>
+<td><code>test_template_projects_get_no_package</code></td>
+<td>A Template project gets no <code>pyproject.toml</code> or <code>src/</code></td>
+</tr>
+<tr>
+<td><code>test_starter_project_passes_its_checks</code></td>
+<td>The starter package locks with uv, passes its tests (writing <code>coverage.xml</code>) and ty, its <code>uv.lock</code> matches Knope's regex, and <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date</td>
 </tr>
 </tbody>
 </table>

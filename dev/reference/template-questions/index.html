@@ -1334,6 +1334,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#package_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>package_name</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1717,6 +1728,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#package_name" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>package_name</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1996,6 +2018,13 @@ Template project, the pins under <code>template/</code>.</p>
   including any that share a name with a parent's but live in its own manifests.</li>
 <li><strong>Yes</strong> keeps every pin current between updates, at the cost of those conflicts.</li>
 </ul>
+<h2 id="package_name"><code>package_name</code><a class="headerlink" href="#package_name" title="Permanent link">&para;</a></h2>
+<p>The package's distribution name: what <code>pip install</code> and PyPI call it. It defaults to
+<code>repo_name</code>, lowercased, with each run of <code>-</code>, <code>_</code>, and <code>.</code> replaced by <code>-</code>. The import name,
+also the package's directory under <code>src/</code>, lowercases it and replaces each such run with <code>_</code>,
+so <code>My.Package</code> imports as <code>my_package</code>. Copier asks it only for a Standard project, since a
+Template project ships no package of its own. It rejects a name that starts with a digit,
+whose import name wouldn't be a valid Python identifier.</p>
 
 
 
