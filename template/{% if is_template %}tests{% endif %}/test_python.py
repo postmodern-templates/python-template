@@ -81,7 +81,8 @@ def test_ci_tests_every_maintained_python(rendered, answers):
 
     No version is pinned in CI, and listing them needs no network. On GitHub, branch
     protection requires the job that gathers the matrix's results, and with code
-    coverage the job summary shows the coverage report.
+    coverage the job summary shows the coverage report. A job tests the direct
+    dependencies' lowest allowed versions, and its failure fails the build.
     """
     listing = "python scripts/python_versions.py --exclude-running --format "
     if answers["developer_platform"] == "GitHub":
@@ -98,6 +99,14 @@ def test_ci_tests_every_maintained_python(rendered, answers):
         )
         rules = yaml.safe_dump(settings)
         assert "context: python-tests-passed" in rules  # noqa: S101
+        # python-tests-passed, which branch protection requires, gathers it.
+        assert "lowest-dependencies" not in rules  # noqa: S101
+        assert jobs["lowest-dependencies"]["steps"][-1]["run"] == "mise run test-lowest"  # noqa: S101
+        gate = jobs["python-tests-passed"]
+        assert "lowest-dependencies" in gate["needs"]  # noqa: S101
+        check = gate["steps"][-1]
+        assert check["env"]["LOWEST"] == "${{ needs.lowest-dependencies.result }}"  # noqa: S101
+        assert '[ "$LOWEST" != success ]' in check["run"]  # noqa: S101
         summary = 'coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"'
         runs = "\n".join(s.get("run", "") for s in jobs["tests"]["steps"])
         assert (summary in runs) == bool(answers.get("code_coverage")), runs  # noqa: S101
@@ -109,6 +118,10 @@ def test_ci_tests_every_maintained_python(rendered, answers):
         assert any(listing + "azdo" in s.get("bash", "") for s in steps)  # noqa: S101
         matrix = jobs["python_tests"]["strategy"]["matrix"]
         assert "outputs['versions.matrix']" in matrix  # noqa: S101
+        step = jobs["lowest_dependencies"]["steps"][-1]
+        assert step["bash"] == "mise run test-lowest"  # noqa: S101
+        # A failure fails the PR's build validation.
+        assert "continueOnError" not in step  # noqa: S101
     text = ci_path.read_text(encoding="utf-8")
     assert not re.search(r"--python \d", text), "CI pins a Python version"  # noqa: S101
 
@@ -183,6 +196,41 @@ def test_python_versions_ci_output(_render_cache, tmp_path, monkeypatch, capsys)
     line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
     matrix = json.loads(line.removeprefix(variable))
     assert matrix == {"py3_11": {"PYTHON_VERSION": "3.11"}}  # noqa: S101
+
+
+def test_python_versions_lowest_direct(_render_cache, tmp_path, monkeypatch):
+    """--test --lowest-direct runs pytest once, on the oldest listed Python.
+
+    uv resolves each direct dependency to its lowest allowed version in an isolated
+    environment, not from uv.lock, so the lockfile stays as it is.
+    """
+    module = _python_versions(_render_cache(_first_standard()))
+    _project_copy(_render_cache, tmp_path, monkeypatch, ["--test", "--lowest-direct"])
+    commands = []
+
+    def run(command, **_kwargs):
+        commands.append(command)
+        return module.subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(module.shutil, "which", lambda _name: "uv")
+    monkeypatch.setattr(module.subprocess, "run", run)
+    assert module.main() == 0  # noqa: S101
+    oldest = module.listed_versions(
+        (tmp_path / "pyproject.toml").read_text(encoding="utf-8")
+    )[0]
+    assert commands == [  # noqa: S101
+        [
+            "uv",
+            "run",
+            "--isolated",
+            "--resolution",
+            "lowest-direct",
+            "--managed-python",
+            "--python",
+            oldest,
+            "pytest",
+        ]
+    ]
 
 
 def test_python_versions_warns_of_untested(_render_cache):
@@ -547,10 +595,11 @@ def test_starter_project_passes_its_checks(
 ):
     """The starter package locks, passes its tests and ty, and lists its Pythons.
 
-    Its uv.lock also has to match Knope's regex, its command has to run, and its built
-    wheel has to pass the tests and run the command too. This entry has a package name
-    of its own, code coverage, and a CLI, so the lock, the import name, the coverage
-    options, and the installed command all get exercised.
+    Its uv.lock also has to match Knope's regex, its command has to run, its built
+    wheel has to pass the tests and run the command too, and its tests have to pass at
+    the lowest dependency versions without changing uv.lock. This entry has a package
+    name of its own, code coverage, and a CLI, so the lock, the import name, the
+    coverage options, and the installed command all get exercised.
     """
     # This suite's own pytest options would reach the project's pytest, and the
     # project's mise.toml has uv run its Python on mise's pin.
@@ -574,6 +623,7 @@ def test_starter_project_passes_its_checks(
             f"{' '.join(command[1:])} failed:\n{result.stdout}\n{result.stderr}"
         )
     assert (project / "coverage.xml").is_file()  # noqa: S101
+    locked = (project / "uv.lock").read_text(encoding="utf-8")
     report = _run([uv, "run", "--locked", "coverage", "report"], cwd=project)
     assert report.returncode == 0, report.stdout + report.stderr  # noqa: S101
     assert "Branch" in report.stdout, report.stdout  # noqa: S101
@@ -586,6 +636,29 @@ def test_starter_project_passes_its_checks(
     dist = _run([sys.executable, "scripts/check_dist.py"], cwd=project)
     assert dist.returncode == 0, dist.stdout + dist.stderr  # noqa: S101
     assert f"{command} --help" in dist.stdout  # noqa: S101
+
+    lowest = _run(
+        [sys.executable, "scripts/python_versions.py", "--test", "--lowest-direct"],
+        cwd=project,
+    )
+    assert lowest.returncode == 0, lowest.stdout + lowest.stderr  # noqa: S101
+    assert (project / "uv.lock").read_text(encoding="utf-8") == locked  # noqa: S101
+    # The same resolution really lowers the CLI's dependency to its floor.
+    floor = _run(
+        [
+            uv,
+            "run",
+            "--isolated",
+            "--resolution",
+            "lowest-direct",
+            "python",
+            "-c",
+            "from importlib.metadata import version; print(version('cyclopts'))",
+        ],
+        cwd=project,
+    )
+    assert floor.returncode == 0, floor.stdout + floor.stderr  # noqa: S101
+    assert floor.stdout.strip() == "5.0.0", floor.stdout  # noqa: S101
 
     script = [sys.executable, "scripts/python_versions.py"]
     updated = _run([*script, "--update"], cwd=project)

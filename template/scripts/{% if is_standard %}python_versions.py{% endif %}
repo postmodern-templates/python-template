@@ -11,7 +11,7 @@ Usage:
     python scripts/python_versions.py [--exclude-running] [--format json|github|azdo]
     python scripts/python_versions.py --update [--pr-dir DIR]
     python scripts/python_versions.py --copy
-    python scripts/python_versions.py --test
+    python scripts/python_versions.py --test [--lowest-direct]
 
 With no mode, it lists the classifiers' versions, offline: --exclude-running leaves out
 the running Python's minor, which PR Validation's main job already tests; --format
@@ -20,7 +20,9 @@ Pipelines matrix as the `matrix` output variable. --update rewrites the classifi
 endoflife.date, raises requires-python to the oldest listed minor, and, with --pr-dir,
 writes the PR's title.txt and body.md there when they change. --copy, which a new copy
 runs, does the same, and leaves pyproject.toml as it is offline. --test runs pytest on
-each listed version through uv.
+each listed version through uv; with --lowest-direct, it runs them once, on the oldest
+listed version, with each direct dependency at the lowest version pyproject.toml
+allows, in a throwaway environment that leaves uv.lock alone.
 
 The API is https://endoflife.date/docs/api/v1/.
 """
@@ -311,8 +313,11 @@ def emit(versions: list[str], output_format: str) -> None:
         print(json.dumps(versions))
 
 
-def run_tests(versions: list[str]) -> int:
+def run_tests(versions: list[str], *, lowest_direct: bool = False) -> int:
     """Run pytest on each version through uv, which downloads any it lacks.
+
+    With lowest_direct, uv resolves each direct dependency to the lowest version
+    pyproject.toml allows, in an isolated environment, so uv.lock stays as it is.
 
     Returns:
         0 when every version passes, else 1.
@@ -327,7 +332,12 @@ def run_tests(versions: list[str]) -> int:
     failed = []
     for version in versions:
         print(f"--- Python {version} ---", flush=True)
-        command = [uv, "run", "--locked", "--managed-python", "--python", version]
+        resolution = (
+            ["--isolated", "--resolution", "lowest-direct"]
+            if lowest_direct
+            else ["--locked"]
+        )
+        command = [uv, "run", *resolution, "--managed-python", "--python", version]
         # S603: fixed arguments and a version pyproject.toml lists, no shell.
         if subprocess.run([*command, "pytest"], check=False).returncode:  # noqa: S603
             failed.append(version)
@@ -389,6 +399,7 @@ def main() -> int:
     mode.add_argument("--test", action="store_true")
     parser.add_argument("--pr-dir", type=Path)
     parser.add_argument("--exclude-running", action="store_true")
+    parser.add_argument("--lowest-direct", action="store_true")
     parser.add_argument("--format", choices=["json", "github", "azdo"], default="json")
     args = parser.parse_args()
 
@@ -405,6 +416,8 @@ def main() -> int:
         raise SystemExit(f"pyproject.toml's classifiers list no {CLASSIFIER}3.X.")
     for message in untested_warnings(requires_python, versions):
         warn(message, args.format)
+    if args.test and args.lowest_direct:
+        return run_tests(versions[:1], lowest_direct=True)
     if args.test:
         return run_tests(versions)
     if args.exclude_running:
