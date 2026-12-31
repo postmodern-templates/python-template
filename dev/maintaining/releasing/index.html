@@ -1662,8 +1662,9 @@ covers only releases published after it's turned on.</p>
 <h2 id="publishing-to-pypi">Publishing to PyPI<a class="headerlink" href="#publishing-to-pypi" title="Permanent link">&para;</a></h2>
 <p>With <a href="../../reference/template-questions/#publish_to_pypi-yes-no"><code>publish_to_pypi</code></a>, each release, prereleases and maintenance lines' included,
 publishes the package to <a href="https://pypi.org/">PyPI</a>: the release workflow dispatches "Release
-(Auto): Publish to PyPI" on the release's tag, which builds the package at the tag's version
-and uploads it with a <a href="https://peps.python.org/pep-0740/">PEP 740</a> attestation. Each push to
+(Auto): Publish to PyPI" on the release's tag, which builds the package at the tag's version,
+runs the tests against the built wheel (<code>mise run test-dist</code>), and uploads it with a
+<a href="https://peps.python.org/pep-0740/">PEP 740</a> attestation. Each push to
 <code>main</code> publishes a development build to <a href="https://test.pypi.org/">TestPyPI</a>, versioned past the
 last release (<code>1.2.3</code> builds as <code>1.2.4.dev&lt;run number&gt;</code>).</p>
 <p>To install the newest one, set the package's name, the <code>name</code> in <code>pyproject.toml</code>:</p>
