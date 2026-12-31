@@ -1823,6 +1823,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A release bumps <code>pyproject.toml</code> and the project's own entry in <code>uv.lock</code>, by its normalized name</td>
 </tr>
 <tr>
+<td><code>test_cli_layout</code></td>
+<td>A project that answers yes to <code>cli</code> gets cyclopts, a command named for the package's normalized name, <code>__main__.py</code>, and <code>tests/test_cli.py</code>; one that answers no has no runtime dependencies or command</td>
+</tr>
+<tr>
 <td><code>test_pypi_publishing</code></td>
 <td>A public GitHub Standard project with releases publishes to PyPI from a release tag and to TestPyPI from <code>main</code>: each upload job alone gets an OIDC token, in an environment <code>settings.yml</code> limits to <code>v*</code> tags or <code>main</code>, and both release paths dispatch the PyPI workflow; every other project, and one that answers no to <code>publish_to_pypi</code>, gets none of it</td>
 </tr>
@@ -1832,7 +1836,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_starter_project_passes_its_checks</code></td>
-<td>The starter package locks with uv, passes its tests (writing <code>coverage.xml</code>) and ty, its <code>uv.lock</code> matches Knope's regex, and <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date</td>
+<td>The starter package locks with uv, passes its tests (writing <code>coverage.xml</code>) and ty, its command and <code>python -m</code> run, its <code>uv.lock</code> matches Knope's regex, and <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date</td>
 </tr>
 </tbody>
 </table>
