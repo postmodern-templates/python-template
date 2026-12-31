@@ -415,7 +415,8 @@ def test_pypi_publishing(rendered, answers):
 
     Each upload job alone gets an OIDC token, in an environment settings.yml limits to
     release tags or main, and both release paths dispatch the PyPI workflow on the
-    release's tag. Every other project gets none of it.
+    release's tag. SECURITY.md shows how to verify a file's attestation. Every other
+    project gets none of it.
     """
     workflows = rendered / ".github" / "workflows"
     pypi = workflows / "release-auto-publishpypi.yml"
@@ -429,6 +430,10 @@ def test_pypi_publishing(rendered, answers):
         if settings.exists():
             names = {e["name"] for e in _load(settings)["spec"].get("environments", [])}
             assert not names & {"pypi", "testpypi"}  # noqa: S101
+        security = rendered / "SECURITY.md"
+        if security.exists():
+            text = security.read_text(encoding="utf-8")
+            assert "pypi-attestations" not in text  # noqa: S101
         return
 
     for path, environment in ((pypi, "pypi"), (testpypi, "testpypi")):
@@ -456,6 +461,10 @@ def test_pypi_publishing(rendered, answers):
     ):
         assert job["permissions"]["actions"] == "write"  # noqa: S101
         assert dispatch in _runs(job)  # noqa: S101
+
+    repo = f"https://github.com/{answers['github_username']}/{answers['repo_name']}"
+    verify = f'pypi-attestations verify pypi --repository {repo} "pypi:$FILE"'
+    assert verify in (rendered / "SECURITY.md").read_text(encoding="utf-8")  # noqa: S101
 
     environments = {e["name"]: e for e in _load(settings)["spec"]["environments"]}
     policies = {

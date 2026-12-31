@@ -127,3 +127,10 @@ fails with `invalid-publisher`. To add them, on
 
 The first upload creates the project. If one fails, run "Release (Auto): Publish to PyPI" from
 the Actions tab on the release's tag (**Use workflow from > Tags**) to publish it again.
+
+A version's files on PyPI never change: PyPI rejects a file whose name it has seen, even after
+a deletion, and since July 2026 it rejects any new file for a release more than 14 days old.
+So fix a broken or incomplete release with a new release, never by uploading a file by hand.
+A hand upload would also lack the attestation, and PyPI's project page flags a release whose
+files were published inconsistently. `SECURITY.md` shows users how to verify a file's
+attestation.
