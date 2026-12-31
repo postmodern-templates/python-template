@@ -125,6 +125,10 @@ fails with `invalid-publisher`. To add them, on
 | Workflow name | `release-auto-publishpypi.yml` | `release-auto-publishtestpypi.yml` |
 | Environment name | `pypi` | `testpypi` |
 
+With [`pypi_publish_review`](../reference/template-questions.md#pypi_publish_review-yes-no), each publish to PyPI waits for a reviewer named on the `pypi`
+environment in `.github/settings.yml`: in the "Release (Auto): Publish to PyPI" run, choose
+**Review deployments**, then approve `pypi`.
+
 The first upload creates the project. If one fails, run "Release (Auto): Publish to PyPI" from
 the Actions tab on the release's tag (**Use workflow from > Tags**) to publish it again.
 

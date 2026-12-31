@@ -145,6 +145,13 @@ spec:
         custom_branch_policies:
           - name: "v*"
             type: tag
+{%- if pypi_publish_review %}
+      # Each publish waits for a reviewer's approval. A solo maintainer approves their own
+      # release, so self-review stays allowed.
+      reviewers:
+        - user: {{ github_username }}
+      prevent_self_review: false
+{%- endif %}
     - name: testpypi
       deployment_branch_policy:
         custom_branch_policies:

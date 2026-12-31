@@ -467,6 +467,13 @@ def test_pypi_publishing(rendered, answers):
     assert verify in (rendered / "SECURITY.md").read_text(encoding="utf-8")  # noqa: S101
 
     environments = {e["name"]: e for e in _load(settings)["spec"]["environments"]}
+    reviewers = [{"user": answers["github_username"]}]
+    if answers.get("pypi_publish_review"):
+        assert environments["pypi"]["reviewers"] == reviewers  # noqa: S101
+        assert environments["pypi"]["prevent_self_review"] is False  # noqa: S101
+    else:
+        assert "reviewers" not in environments["pypi"]  # noqa: S101
+    assert "reviewers" not in environments["testpypi"]  # noqa: S101
     policies = {
         name: environments[name]["deployment_branch_policy"]["custom_branch_policies"]
         for name in ("pypi", "testpypi")

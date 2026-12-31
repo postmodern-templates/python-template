@@ -248,3 +248,13 @@ Before the first publish, add the repo as a trusted publisher on PyPI and TestPy
 checklist says how.
 
 An Azure DevOps project, which is always private, never publishes to a public index.
+
+## `pypi_publish_review`: Yes / No
+
+Asked only with `publish_to_pypi`. Yes requires a person to approve each PyPI publish:
+`.github/settings.yml` names the project's owner (`github_username`) as a reviewer on the
+`pypi` environment, so each "Release (Auto): Publish to PyPI" run waits at its publish job until
+they approve it. Anyone with write access can create a `v*` tag, and the publish workflow runs
+from the tag's commit, so without a reviewer a tag on a commit with an edited workflow could
+publish. Self-review stays allowed, so a solo maintainer approves their own releases. TestPyPI's
+development builds never wait. Defaults to no.

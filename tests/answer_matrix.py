@@ -74,7 +74,8 @@ ANSWER_MATRIX = [
         "lifecycle": "Beta",
     },
     {
-        # The only entry that publishes to PyPI, by publish_to_pypi's default.
+        # The only entry that publishes to PyPI, by publish_to_pypi's default, and so
+        # the only one asked pypi_publish_review, which it answers yes.
         "id": "github-standard-public-none-ghpages-inactive",
         **COMMON,
         "developer_platform": "GitHub",
@@ -88,6 +89,7 @@ ANSWER_MATRIX = [
         # The only entry that keeps Renovate on the parent's dependencies; every other
         # entry is a new copy, which defaults to no.
         "renovate_parent_dependencies": True,
+        "pypi_publish_review": True,
         # Without code_coverage, this leaves GitHub CI no secrets to read, so
         # secrets_store isn't asked.
         "template_update_alerts": False,
