@@ -350,6 +350,87 @@ def test_template_projects_get_no_package(rendered, answers):
     assert not (rendered / "src").exists()  # noqa: S101
 
 
+def _publishes(answers: dict) -> bool:
+    """Whether an entry publishes to PyPI, as publish_to_pypi's `when:` and default say.
+
+    Returns:
+        True for a public GitHub Standard project with releases that doesn't opt out.
+
+    """
+    return (
+        _is_standard(answers)
+        and answers["developer_platform"] == "GitHub"
+        and answers.get("project_visibility") == "Public"
+        and answers.get("releases", True)
+        and answers.get("publish_to_pypi", True)
+    )
+
+
+def _load(path: Path) -> dict:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _runs(job: dict) -> str:
+    return "\n".join(step.get("run", "") for step in job["steps"])
+
+
+@pytest.mark.parametrize("answers", rendered_params())
+def test_pypi_publishing(rendered, answers):
+    """A release publishes to PyPI, and each push to main to TestPyPI.
+
+    Each upload job alone gets an OIDC token, in an environment settings.yml limits to
+    release tags or main, and both release paths dispatch the PyPI workflow on the
+    release's tag. Every other project gets none of it.
+    """
+    workflows = rendered / ".github" / "workflows"
+    pypi = workflows / "release-auto-publishpypi.yml"
+    testpypi = workflows / "release-auto-publishtestpypi.yml"
+    settings = rendered / ".github" / "settings.yml"
+    if not _publishes(answers):
+        assert not pypi.exists()  # noqa: S101
+        assert not testpypi.exists()  # noqa: S101
+        for path in workflows.glob("*.yml"):
+            assert "publishpypi" not in path.read_text(encoding="utf-8"), path  # noqa: S101
+        if settings.exists():
+            names = {e["name"] for e in _load(settings)["spec"].get("environments", [])}
+            assert not names & {"pypi", "testpypi"}  # noqa: S101
+        return
+
+    for path, environment in ((pypi, "pypi"), (testpypi, "testpypi")):
+        jobs = _load(path)["jobs"]
+        assert jobs["build"]["permissions"] == {"contents": "read"}  # noqa: S101
+        assert jobs["publish"]["permissions"] == {"id-token": "write"}  # noqa: S101
+        assert jobs["publish"]["environment"] == environment  # noqa: S101
+        uses = [step.get("uses", "") for step in jobs["publish"]["steps"]]
+        assert any(u.startswith("pypa/gh-action-pypi-publish@") for u in uses)  # noqa: S101
+    # PyYAML reads the bare `on` key as True.
+    assert _load(pypi)[True] == {"workflow_dispatch": None}  # noqa: S101
+    assert 'uv version "${GITHUB_REF_NAME#v}"' in _runs(_load(pypi)["jobs"]["build"])  # noqa: S101
+    assert _load(testpypi)[True] == {"push": {"branches": ["main"]}}  # noqa: S101
+    upload = _load(testpypi)["jobs"]["publish"]["steps"][-1]["with"]
+    assert upload["repository-url"] == "https://test.pypi.org/legacy/"  # noqa: S101
+
+    dispatch = "gh workflow run release-auto-publishpypi.yml --ref"
+    release = _load(workflows / "release-auto-publishrelease.yml")["jobs"]
+    prepare = _load(workflows / "release-auto-preparereleasepr.yml")["jobs"]
+    for job in (
+        release["release-on-knope-pr-merge"],
+        prepare["create-prerelease-via-knope"],
+    ):
+        assert job["permissions"]["actions"] == "write"  # noqa: S101
+        assert dispatch in _runs(job)  # noqa: S101
+
+    environments = {e["name"]: e for e in _load(settings)["spec"]["environments"]}
+    policies = {
+        name: environments[name]["deployment_branch_policy"]["custom_branch_policies"]
+        for name in ("pypi", "testpypi")
+    }
+    assert policies == {  # noqa: S101
+        "pypi": [{"name": "v*", "type": "tag"}],
+        "testpypi": [{"name": "main"}],
+    }
+
+
 STARTER_ENTRY = "github-standard-private-none-docs-site-stable"
 
 

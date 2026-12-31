@@ -72,6 +72,7 @@ ANSWER_MATRIX = [
         "lifecycle": "Beta",
     },
     {
+        # The only entry that publishes to PyPI, by publish_to_pypi's default.
         "id": "github-standard-public-none-ghpages-inactive",
         **COMMON,
         "developer_platform": "GitHub",
@@ -111,16 +112,18 @@ ANSWER_MATRIX = [
     {
         # The only GitHub entries without a docs site and at Alpha, so a template whose
         # projects are always on GitHub, which skips the Azure DevOps entries, still
-        # covers every zensical_target and lifecycle choice.
-        "id": "github-standard-private-none-nodocs-alpha",
+        # covers every zensical_target and lifecycle choice. The only entry asked
+        # publish_to_pypi that answers no.
+        "id": "github-standard-public-none-nodocs-alpha",
         **COMMON,
         "developer_platform": "GitHub",
         "github_username": "octocat",
         "project_type": "Standard",
-        "project_visibility": "Private",
+        "project_visibility": "Public",
         "license": "None",
         "zensical_target": "None",
         "lifecycle": "Alpha",
+        "publish_to_pypi": False,
     },
     {
         # The Azure DevOps entry that reads secrets from Azure Key Vault.

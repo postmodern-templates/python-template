@@ -229,3 +229,13 @@ also the package's directory under `src/`, lowercases it and replaces each such 
 so `My.Package` imports as `my_package`. Copier asks it only for a Standard project, since a
 Template project ships no package of its own. It rejects a name that starts with a digit,
 whose import name wouldn't be a valid Python identifier.
+
+## `publish_to_pypi`: Yes / No
+
+Yes publishes the package to PyPI on each release, and a development build of each push to
+`main` to TestPyPI; see [Releasing](../maintaining/releasing.md#publishing-to-pypi). Copier asks
+it only for a public Standard project on GitHub that publishes releases, and defaults to yes.
+Before the first publish, add the repo as a trusted publisher on PyPI and TestPyPI; the setup
+checklist says how.
+
+An Azure DevOps project, which is always private, never publishes to a public index.

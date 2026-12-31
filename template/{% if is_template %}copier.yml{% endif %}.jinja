@@ -857,6 +857,19 @@ package_import_name:
   type: str
   default: "{{ package_name | default('') | lower | regex_replace('[-_.]+', '_') }}"
   when: false
+
+# PyPI and TestPyPI are public indexes, and GitHub Actions publishes to them, so only a
+# public GitHub project that publishes releases is asked. The default repeats `when:`,
+# since a question that isn't asked takes its default.
+publish_to_pypi:
+  type: bool
+  help: |-
+    Publish the package to PyPI on each release, and a development build to TestPyPI on each push to main? Both use trusted publishing, which you register on PyPI and TestPyPI after the copy.
+  default: |-
+    {%- if project_type | default('Standard') == 'Standard' and developer_platform == 'GitHub' and project_visibility == 'Public' and releases -%}
+      true
+    {%- endif %}
+  when: "{{ project_type | default('Standard') == 'Standard' and developer_platform == 'GitHub' and project_visibility == 'Public' and releases }}"
 # endregion Python Questions
 
 # region Post-Question Computed Values
@@ -1196,6 +1209,9 @@ setup_checklist:
     - [ ] In **Settings > Advanced Security > Dependabot**, turn on **Malware alerts**, so GitHub warns when a dependency is a known malicious package. GitHub's API can't turn them on.
     {%- if releases %}
     - [ ] On the first release PR, approve its PR Validation run (**Approve and run workflow**); GitHub holds runs on bot-opened PRs until someone approves them.
+    {%- endif %}
+    {%- if publish_to_pypi %}
+    - [ ] Add this repo as a pending trusted publisher for {{ package_name }} on [PyPI](https://pypi.org/manage/account/publishing/), with workflow `release-auto-publishpypi.yml` and environment `pypi`, and on [TestPyPI](https://test.pypi.org/manage/account/publishing/), with workflow `release-auto-publishtestpypi.yml` and environment `testpypi`. Until then, each publish fails.
     {%- endif %}
     {%- endif %}
     {%- if releases %}

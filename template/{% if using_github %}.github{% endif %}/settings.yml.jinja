@@ -122,9 +122,11 @@ spec:
             # The job that passes only when every maintained Python's tests do.
             - context: python-tests-passed
 {%- endif %}
-{%- if zensical_ghpages %}
+{%- if zensical_ghpages or publish_to_pypi %}
 
   environments:
+{%- endif %}
+{%- if zensical_ghpages %}
 {%- if docs_versioned %}
     # Lets any branch or tag deploy, since Docs (Auto): Zensical Publish to GitHub Pages
     # deploys on release events, whose ref is a tag; a branch-only policy would block
@@ -134,4 +136,17 @@ spec:
 {%- endif %}
     - name: github-pages
       deployment_branch_policy: {}
+{%- endif %}
+{%- if publish_to_pypi %}
+    # The trusted publishers on PyPI and TestPyPI name these environments, so only a
+    # release tag can publish to PyPI, and only main to TestPyPI.
+    - name: pypi
+      deployment_branch_policy:
+        custom_branch_policies:
+          - name: "v*"
+            type: tag
+    - name: testpypi
+      deployment_branch_policy:
+        custom_branch_policies:
+          - name: main
 {%- endif %}

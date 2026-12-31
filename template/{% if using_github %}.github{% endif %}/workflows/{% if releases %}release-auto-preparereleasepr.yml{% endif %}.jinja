@@ -1,4 +1,4 @@
-name: "Release (Auto): Prepare Release PR"
+{% raw %}name: "Release (Auto): Prepare Release PR"
 
 on:
   push:
@@ -135,6 +135,11 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+{%- endraw %}
+{%- if publish_to_pypi %}
+      actions: write
+{%- endif %}
+{%- raw %}
     steps:
       - name: Require main
         if: github.ref_name != 'main'
@@ -187,8 +192,24 @@ jobs:
         run: |
           version=$(mise x -- jq -r '.version' .config/knope-current-version.json)
           echo "version=$version" >> "$GITHUB_OUTPUT"
+{%- endraw %}
+{%- if publish_to_pypi %}
+{%- raw %}
+      - name: Trigger PyPI Publish
+        shell: bash
+        # Knope created the prerelease's tag through the API, and the default
+        # GITHUB_TOKEN's release fires no `release` event, so this dispatches
+        # release-auto-publishpypi.yml on the tag.
+        run: mise x -- gh workflow run release-auto-publishpypi.yml --ref "v$VERSION"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+{%- endraw %}
+{%- endif %}
+{%- raw %}
       - name: Emit Release Notice
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: echo "::notice title=Prerelease Published::https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+{%- endraw %}

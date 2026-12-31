@@ -72,6 +72,9 @@ Build your own template from this one; it can keep receiving this template's upd
 {%- if is_template or releases %}
 - {% if is_template %}With releases, Knope{% else %}Knope{% endif %} bumps the version in `pyproject.toml` and `uv.lock` along with the changelog
 {%- endif %}
+{%- if (is_template and covers_github) or publish_to_pypi %}
+- {% if is_template %}With [`publish_to_pypi`](template-questions.md#publish_to_pypi-yes-no), publishing{% else %}Publishing{% endif %} to [PyPI](https://pypi.org/) on each release, prereleases included, and of a development build of each push to `main` to [TestPyPI](https://test.pypi.org/), through trusted publishing, with no stored token; see [Releasing](../maintaining/releasing.md#publishing-to-pypi)
+{%- endif %}
 {%- endif %}
 
 ## Repository Management
