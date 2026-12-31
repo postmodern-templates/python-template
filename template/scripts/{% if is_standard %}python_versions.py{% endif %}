@@ -75,8 +75,7 @@ def fetch_releases() -> list[dict]:
     """
     for delay in (5, 10, 20, None):
         try:
-            # S310: a fixed https URL, not user input.
-            with urllib.request.urlopen(API, timeout=30) as response:  # noqa: S310
+            with urllib.request.urlopen(API, timeout=30) as response:
                 return json.load(response)["result"]["releases"]
         except (OSError, ValueError, KeyError) as error:
             if delay is None:
