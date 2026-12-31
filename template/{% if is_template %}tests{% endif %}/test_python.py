@@ -82,7 +82,10 @@ def test_ci_tests_every_maintained_python(rendered, answers):
     No version is pinned in CI, and listing them needs no network. On GitHub, branch
     protection requires the job that gathers the matrix's results, and with code
     coverage the job summary shows the coverage report. A job tests the direct
-    dependencies' lowest allowed versions, and its failure fails the build.
+    dependencies' lowest allowed versions, and its failure fails the build. Another
+    tests each free-threaded build with the GIL off, and the build fails on its
+    failures only from the Free Threading classifier's 3 - Stable up, which
+    python_versions.py reports.
     """
     listing = "python scripts/python_versions.py --exclude-running --format "
     if answers["developer_platform"] == "GitHub":
@@ -99,14 +102,27 @@ def test_ci_tests_every_maintained_python(rendered, answers):
         )
         rules = yaml.safe_dump(settings)
         assert "context: python-tests-passed" in rules  # noqa: S101
-        # python-tests-passed, which branch protection requires, gathers it.
+        # python-tests-passed, which branch protection requires, gathers both
+        # lowest-dependencies and free-threaded-tests, and decides whether a
+        # free-threaded failure blocks.
         assert "lowest-dependencies" not in rules  # noqa: S101
+        assert "free-threaded-tests" not in rules  # noqa: S101
         assert jobs["lowest-dependencies"]["steps"][-1]["run"] == "mise run test-lowest"  # noqa: S101
+        free = jobs["free-threaded-tests"]
+        assert free["steps"][-1]["env"]["PYTHON_GIL"] == "0"  # noqa: S101
+        matrix = free["strategy"]["matrix"]["python"]
+        assert "fromJSON(needs.python-versions.outputs.free_threaded)" in matrix  # noqa: S101
         gate = jobs["python-tests-passed"]
         assert "lowest-dependencies" in gate["needs"]  # noqa: S101
+        assert "free-threaded-tests" in gate["needs"]  # noqa: S101
         check = gate["steps"][-1]
         assert check["env"]["LOWEST"] == "${{ needs.lowest-dependencies.result }}"  # noqa: S101
         assert '[ "$LOWEST" != success ]' in check["run"]  # noqa: S101
+        required = "needs.python-versions.outputs.free_threaded_required"
+        assert required in check["env"]["FREE_THREADED_REQUIRED"]  # noqa: S101
+        assert '[ "$FREE_THREADED_REQUIRED" = true ]' in check["run"]  # noqa: S101
+        outputs = jobs["python-versions"]["outputs"]
+        assert "free_threaded_required" in outputs  # noqa: S101
         summary = 'coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"'
         runs = "\n".join(s.get("run", "") for s in jobs["tests"]["steps"])
         assert (summary in runs) == bool(answers.get("code_coverage")), runs  # noqa: S101
@@ -122,6 +138,16 @@ def test_ci_tests_every_maintained_python(rendered, answers):
         assert step["bash"] == "mise run test-lowest"  # noqa: S101
         # A failure fails the PR's build validation.
         assert "continueOnError" not in step  # noqa: S101
+        free = jobs["free_threaded_tests"]
+        run = next(s for s in free["steps"] if "bash" in s and "pytest" in s["bash"])
+        # The step itself decides, from the matrix's FREE_THREADING_REQUIRED, whether a
+        # failure fails the build.
+        assert "continueOnError" not in run  # noqa: S101
+        assert '[ "$FREE_THREADING_REQUIRED" = true ]' in run["bash"]  # noqa: S101
+        assert "task.complete result=SucceededWithIssues" in run["bash"]  # noqa: S101
+        assert run["env"]["PYTHON_GIL"] == "0"  # noqa: S101
+        matrix = free["strategy"]["matrix"]
+        assert "outputs['free_threaded.matrix']" in matrix  # noqa: S101
     text = ci_path.read_text(encoding="utf-8")
     assert not re.search(r"--python \d", text), "CI pins a Python version"  # noqa: S101
 
@@ -196,6 +222,127 @@ def test_python_versions_ci_output(_render_cache, tmp_path, monkeypatch, capsys)
     line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
     matrix = json.loads(line.removeprefix(variable))
     assert matrix == {"py3_11": {"PYTHON_VERSION": "3.11"}}  # noqa: S101
+
+
+def _free_threading_project(text: str, level: str | None) -> str:
+    """Give a pyproject.toml's text this Free Threading level, or none.
+
+    Returns:
+        The new text.
+
+    """
+    text = re.sub(
+        r'\n  "Programming Language :: Python :: Free Threading :: [^"]*",', "", text
+    )
+    if level is None:
+        return text
+    last = '  "Programming Language :: Python :: 3.15",\n'
+    entry = f'  "Programming Language :: Python :: Free Threading :: {level}",\n'
+    return text.replace(last, last + entry)
+
+
+def test_python_versions_free_threading_level(_render_cache):
+    """The Free Threading classifier's level comes from its number, 0 without one."""
+    module = _python_versions(_render_cache(_first_standard()))
+    text = (_render_cache(_first_standard()) / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+    assert module.free_threading_level(_free_threading_project(text, None)) == 0  # noqa: S101
+    for level in ("1 - Unstable", "2 - Beta", "3 - Stable", "4 - Resilient"):
+        project = _free_threading_project(text, level)
+        assert module.free_threading_level(project) == int(level[0]), level  # noqa: S101
+    # The bare parent classifier declares no level.
+    bare = _free_threading_project(text, None).replace(
+        '"Programming Language :: Python :: 3 :: Only",',
+        '"Programming Language :: Python :: 3 :: Only",\n'
+        '  "Programming Language :: Python :: Free Threading",',
+    )
+    assert module.free_threading_level(bare) == 0  # noqa: S101
+
+
+@pytest.mark.parametrize(
+    ("level", "listed", "required"),
+    [
+        (None, [], "false"),
+        ("2 - Beta", ["3.14t", "3.15t"], "false"),
+        ("3 - Stable", ["3.14t", "3.15t"], "true"),
+    ],
+)
+def test_python_versions_free_threaded(
+    _render_cache, tmp_path, monkeypatch, capsys, level, listed, required
+):
+    """--free-threaded lists each 3.14-up build the classifier's level calls for.
+
+    It lists none without the classifier. GitHub gets free_threaded and
+    free_threaded_required, and Azure Pipelines a matrix whose entries carry
+    FREE_THREADING_REQUIRED; failures count from 3 - Stable up.
+    """
+    module = _python_versions(_render_cache(_first_standard()))
+    assert module.free_threaded(["3.12", "3.13", "3.14", "3.15"]) == [  # noqa: S101
+        "3.14t",
+        "3.15t",
+    ]
+    pyproject = _project_copy(_render_cache, tmp_path, monkeypatch, [])
+    pyproject.write_text(
+        _free_threading_project(pyproject.read_text(encoding="utf-8"), level),
+        encoding="utf-8",
+    )
+    output = tmp_path / "github_output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    monkeypatch.setattr(
+        sys, "argv", ["python_versions.py", "--free-threaded", "--format", "github"]
+    )
+    assert module.main() == 0  # noqa: S101
+    lines = output.read_text(encoding="utf-8").splitlines()
+    assert lines == [  # noqa: S101
+        f"free_threaded={json.dumps(listed)}",
+        f"free_threaded_required={required}",
+    ]
+    capsys.readouterr()
+    monkeypatch.setattr(
+        sys, "argv", ["python_versions.py", "--free-threaded", "--format", "azdo"]
+    )
+    assert module.main() == 0  # noqa: S101
+    variable = "##vso[task.setvariable variable=matrix;isOutput=true]"
+    line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
+    matrix = json.loads(line.removeprefix(variable))
+    assert matrix == {  # noqa: S101
+        "py" + v.replace(".", "_"): {
+            "PYTHON_VERSION": v,
+            "FREE_THREADING_REQUIRED": required,
+        }
+        for v in listed
+    }
+    # With nothing to test, --test --free-threaded says why and passes.
+    if not listed:
+        monkeypatch.setattr(
+            sys, "argv", ["python_versions.py", "--test", "--free-threaded"]
+        )
+        assert module.main() == 0  # noqa: S101
+        assert "declares no free-threading support" in capsys.readouterr().out  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_free_threading_classifier(rendered, answers):
+    """free_threading_support writes its level's classifier into pyproject.toml.
+
+    None writes none, and rewriting the version classifiers keeps it.
+    """
+    text = (rendered / "pyproject.toml").read_text(encoding="utf-8")
+    classifiers = tomllib.loads(text)["project"]["classifiers"]
+    level = answers.get("free_threading_support", "None")
+    free = [c for c in classifiers if "Free Threading" in c]
+    expected = (
+        []
+        if level == "None"
+        else [f"Programming Language :: Python :: Free Threading :: {level}"]
+    )
+    assert free == expected  # noqa: S101
+    module = _python_versions(rendered)
+    rewritten = module.with_versions(text, ["3.12", "3.16"])
+    assert [  # noqa: S101
+        c for c in tomllib.loads(rewritten)["project"]["classifiers"] if "Free" in c
+    ] == expected
 
 
 def test_python_versions_lowest_direct(_render_cache, tmp_path, monkeypatch):
@@ -597,9 +744,10 @@ def test_starter_project_passes_its_checks(
 
     Its uv.lock also has to match Knope's regex, its command has to run, its built
     wheel has to pass the tests and run the command too, and its tests have to pass at
-    the lowest dependency versions without changing uv.lock. This entry has a package
-    name of its own, code coverage, and a CLI, so the lock, the import name, the
-    coverage options, and the installed command all get exercised.
+    the lowest dependency versions without changing uv.lock, and on each
+    free-threaded build. This entry has a package name of its own, code coverage, a
+    CLI, and free-threading support, so the lock, the import name, the coverage
+    options, the installed command, and the free-threaded tests all get exercised.
     """
     # This suite's own pytest options would reach the project's pytest, and the
     # project's mise.toml has uv run its Python on mise's pin.
@@ -668,6 +816,17 @@ def test_starter_project_passes_its_checks(
     versions = json.loads(listed.stdout)
     assert versions, "endoflife.date listed no maintained Python"  # noqa: S101
     _tombi_clean(project / "pyproject.toml")
+    # This entry declares free-threading support, so the starter passes its tests on
+    # each free-threaded build, with the GIL off.
+    free = _run([*script, "--free-threaded"], cwd=project)
+    assert free.returncode == 0, free.stdout + free.stderr  # noqa: S101
+    builds = [f"{v}t" for v in versions if tuple(map(int, v.split("."))) >= (3, 14)]
+    assert builds, "endoflife.date listed no Python from 3.14 up"  # noqa: S101
+    assert json.loads(free.stdout) == builds  # noqa: S101
+    monkeypatch.delenv("UV_NO_MANAGED_PYTHON")
+    tested = _run([*script, "--test", "--free-threaded"], cwd=project)
+    assert tested.returncode == 0, tested.stdout + tested.stderr  # noqa: S101
+    assert f"Tests passed on Python {', '.join(builds)}." in tested.stdout  # noqa: S101
 
     knope = tomllib.loads((project / "knope.toml").read_text(encoding="utf-8"))
     lock = next(

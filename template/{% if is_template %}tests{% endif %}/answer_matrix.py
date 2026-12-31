@@ -46,6 +46,9 @@ ANSWER_MATRIX = [
         # The only entry with a CLI, so the end-to-end test runs its command, and its
         # lowest-dependency test has a dependency to lower.
         "cli": True,
+        # The GitHub entry whose free-threaded failures block a merge, which the
+        # end-to-end test lists and runs.
+        "free_threading_support": "3 - Stable",
         "developer_platform": "GitHub",
         "github_username": "octocat",
         "project_type": "Standard",
@@ -87,6 +90,8 @@ ANSWER_MATRIX = [
         "zensical_target": "GitHub Pages",
         "lifecycle": "Inactive",
         "agent_instructions": False,
+        # The GitHub entry whose free-threaded failures only warn.
+        "free_threading_support": "1 - Unstable",
         # The only entry that keeps Renovate on the parent's dependencies; every other
         # entry is a new copy, which defaults to no.
         "renovate_parent_dependencies": True,
@@ -109,6 +114,7 @@ ANSWER_MATRIX = [
         "license": "None",
         "zensical_target": "GitHub Pages",
         "releases": False,
+        "free_threading_support": "None",
         "_old_tag_overrides": {
             "lifecycle": "Alpha",
             "releases": True,
@@ -129,6 +135,7 @@ ANSWER_MATRIX = [
         "zensical_target": "None",
         "lifecycle": "Alpha",
         "publish_to_pypi": False,
+        "free_threading_support": "2 - Beta",
     },
     {
         # The Azure DevOps entry that reads secrets from Azure Key Vault.
@@ -152,6 +159,9 @@ ANSWER_MATRIX = [
         # Azure DevOps entry with Platform Secrets.
         "id": "azdo-standard-private-docs-site-stable",
         **COMMON,
+        # With the entry below, one Azure DevOps entry whose free-threaded failures fail
+        # the build and one whose failures only warn.
+        "free_threading_support": "4 - Resilient",
         "developer_platform": "Azure DevOps",
         "azdo_org": "test-org",
         "azdo_project": "Test Project",
@@ -175,6 +185,7 @@ ANSWER_MATRIX = [
         "license": "None",
         "zensical_target": "None",
         "releases": False,
+        "free_threading_support": "2 - Beta",
         # The Standard entry that reads Key Vault, and the Azure DevOps entry without
         # the Copier Update Check job; APPRISE_URL stays for the Renovate job.
         "secrets_store": "Azure Key Vault",

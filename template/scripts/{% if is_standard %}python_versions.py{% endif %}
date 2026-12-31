@@ -8,10 +8,11 @@ Maintenance runs --update, and opens a PR when either changes: a new minor joins
 release, and one leaves at its end of life, raising requires-python past it.
 
 Usage:
-    python scripts/python_versions.py [--exclude-running] [--format json|github|azdo]
+    python scripts/python_versions.py [--exclude-running] [--free-threaded]
+                                      [--format json|github|azdo]
     python scripts/python_versions.py --update [--pr-dir DIR]
     python scripts/python_versions.py --copy
-    python scripts/python_versions.py --test [--lowest-direct]
+    python scripts/python_versions.py --test [--lowest-direct | --free-threaded]
 
 With no mode, it lists the classifiers' versions, offline: --exclude-running leaves out
 the running Python's minor, which PR Validation's main job already tests; --format
@@ -23,6 +24,13 @@ runs, does the same, and leaves pyproject.toml as it is offline. --test runs pyt
 each listed version through uv; with --lowest-direct, it runs them once, on the oldest
 listed version, with each direct dependency at the lowest version pyproject.toml
 allows, in a throwaway environment that leaves uv.lock alone.
+
+--free-threaded swaps each listed version from 3.14 up for its free-threaded build
+(3.14t), tested with the GIL kept off, when a `Programming Language :: Python :: Free
+Threading :: N - Level` classifier declares support, and lists none without one. GitHub
+gets the list as `free_threaded`, and `free_threaded_required` says whether a failure
+fails the build: from level 3 - Stable up, which claims tested production support.
+Azure Pipelines' matrix carries that as FREE_THREADING_REQUIRED.
 
 The API is https://endoflife.date/docs/api/v1/.
 """
@@ -44,6 +52,12 @@ PYPROJECT = Path("pyproject.toml")
 SPECIFIER = re.compile(r"\s*(~=|==|!=|<=|>=|<|>)\s*(\d+(?:\.\d+)*)(\.\*)?\s*")
 CLASSIFIER = "Programming Language :: Python :: "
 MINOR_CLASSIFIER = re.compile(re.escape(CLASSIFIER) + r"(3\.\d+)")
+FREE_THREADING_CLASSIFIER = re.compile(
+    re.escape(CLASSIFIER) + r"Free Threading :: ([1-4]) - \w+"
+)
+# 3 - Stable: "Supported for production use, multithreaded use is tested", per
+# https://py-free-threading.github.io/porting/.
+REQUIRED_FREE_THREADING_LEVEL = 3
 CLASSIFIERS_ARRAY = re.compile(r"(?ms)^classifiers = \[\n(.*?)^\]\n")
 
 Version = tuple[int, ...]
@@ -297,14 +311,54 @@ def untested_warnings(requires_python: str, versions: list[str]) -> list[str]:
     ]
 
 
-def emit(versions: list[str], output_format: str) -> None:
-    """Write the version list in the shape the CI platform reads."""
+def free_threading_level(text: str) -> int:
+    """Read the level pyproject.toml's Free Threading classifier declares.
+
+    Returns:
+        1 (Unstable) through 4 (Resilient), or 0 with no such classifier.
+
+    """
+    classifiers = tomllib.loads(text)["project"].get("classifiers", [])
+    levels = [
+        int(m[1]) for c in classifiers if (m := FREE_THREADING_CLASSIFIER.fullmatch(c))
+    ]
+    return max(levels, default=0)
+
+
+def free_threaded(versions: list[str]) -> list[str]:
+    """Name the free-threaded build of each version that has one.
+
+    CPython supports free-threading from 3.14 (PEP 779); 3.13's build was experimental.
+
+    Returns:
+        Each version from 3.14 up, with a "t" suffix, such as "3.14t".
+
+    """
+    return [f"{v}t" for v in versions if parse_version(v) >= (3, 14)]
+
+
+def emit(
+    versions: list[str],
+    output_format: str,
+    name: str = "versions",
+    required: bool | None = None,
+) -> None:
+    """Write the version list in the shape the CI platform reads.
+
+    A free-threaded list passes required, whether its failures fail the build.
+    """
+    flag = None if required is None else str(required).lower()
     if output_format == "github":
         with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
-            output.write(f"versions={json.dumps(versions)}\n")
+            output.write(f"{name}={json.dumps(versions)}\n")
+            if flag:
+                output.write(f"{name}_required={flag}\n")
         print(f"Testing on Python {', '.join(versions) or '(none)'}")
     elif output_format == "azdo":
-        matrix = {"py" + v.replace(".", "_"): {"PYTHON_VERSION": v} for v in versions}
+        extra = {"FREE_THREADING_REQUIRED": flag} if flag else {}
+        matrix = {
+            "py" + v.replace(".", "_"): {"PYTHON_VERSION": v, **extra} for v in versions
+        }
         print(
             f"##vso[task.setvariable variable=matrix;isOutput=true]{json.dumps(matrix)}"
         )
@@ -313,11 +367,15 @@ def emit(versions: list[str], output_format: str) -> None:
         print(json.dumps(versions))
 
 
-def run_tests(versions: list[str], *, lowest_direct: bool = False) -> int:
+def run_tests(
+    versions: list[str], *, lowest_direct: bool = False, gil_off: bool = False
+) -> int:
     """Run pytest on each version through uv, which downloads any it lacks.
 
     With lowest_direct, uv resolves each direct dependency to the lowest version
     pyproject.toml allows, in an isolated environment, so uv.lock stays as it is.
+    With gil_off, PYTHON_GIL=0 keeps a free-threaded build from re-enabling the GIL
+    for an extension that doesn't declare support, which would hide a threading bug.
 
     Returns:
         0 when every version passes, else 1.
@@ -329,6 +387,7 @@ def run_tests(versions: list[str], *, lowest_direct: bool = False) -> int:
     uv = shutil.which("uv")
     if not uv:
         raise SystemExit("uv isn't on PATH; run this through `mise run test-all`.")
+    env = {**os.environ, "PYTHON_GIL": "0"} if gil_off else None
     failed = []
     for version in versions:
         print(f"--- Python {version} ---", flush=True)
@@ -339,7 +398,8 @@ def run_tests(versions: list[str], *, lowest_direct: bool = False) -> int:
         )
         command = [uv, "run", *resolution, "--managed-python", "--python", version]
         # S603: fixed arguments and a version pyproject.toml lists, no shell.
-        if subprocess.run([*command, "pytest"], check=False).returncode:  # noqa: S603
+        result = subprocess.run([*command, "pytest"], check=False, env=env)  # noqa: S603
+        if result.returncode:
             failed.append(version)
     if failed:
         print(f"Tests failed on Python {', '.join(failed)}.")
@@ -382,6 +442,30 @@ def start_copy() -> None:
     update(releases, None)
 
 
+def free_threaded_mode(text: str, versions: list[str], *, test: bool, fmt: str) -> int:
+    """List or test the free-threaded builds the Free Threading classifier calls for.
+
+    Returns:
+        The process exit code.
+
+    """
+    level = free_threading_level(text)
+    builds = free_threaded(versions) if level else []
+    if not test:
+        emit(builds, fmt, "free_threaded", level >= REQUIRED_FREE_THREADING_LEVEL)
+        return 0
+    if not builds:
+        print(
+            "Nothing to test: free-threaded builds start at 3.14, which "
+            "pyproject.toml's classifiers don't list."
+            if level
+            else "Nothing to test: pyproject.toml declares no free-threading "
+            f"support with a `{CLASSIFIER}Free Threading :: N - Level` classifier."
+        )
+        return 0
+    return run_tests(builds, gil_off=True)
+
+
 def main() -> int:
     """Run the command-line interface.
 
@@ -400,6 +484,7 @@ def main() -> int:
     parser.add_argument("--pr-dir", type=Path)
     parser.add_argument("--exclude-running", action="store_true")
     parser.add_argument("--lowest-direct", action="store_true")
+    parser.add_argument("--free-threaded", action="store_true")
     parser.add_argument("--format", choices=["json", "github", "azdo"], default="json")
     args = parser.parse_args()
 
@@ -418,6 +503,8 @@ def main() -> int:
         warn(message, args.format)
     if args.test and args.lowest_direct:
         return run_tests(versions[:1], lowest_direct=True)
+    if args.free_threaded:
+        return free_threaded_mode(text, versions, test=args.test, fmt=args.format)
     if args.test:
         return run_tests(versions)
     if args.exclude_running:

@@ -152,6 +152,11 @@ run = "python scripts/python_versions.py --test"
 # wheel and each command it installs, as the publish workflows do before they upload.
 run = "python scripts/check_dist.py"
 
+[tasks.test-free-threaded]
+# With a Free Threading classifier in pyproject.toml, runs the tests on the free-threaded
+# build of each listed version from 3.14 up, with the GIL kept off, as PR Validation does.
+run = "python scripts/python_versions.py --test --free-threaded"
+
 [tasks.test-lowest]
 # Runs the tests on the oldest listed Python with each direct dependency at the lowest
 # version pyproject.toml allows, as PR Validation does, leaving uv.lock alone.

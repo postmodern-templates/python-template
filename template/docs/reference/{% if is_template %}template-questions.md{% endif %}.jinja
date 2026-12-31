@@ -252,6 +252,21 @@ so `My.Package` imports as `my_package`. Copier asks it only for a Standard proj
 Template project ships no package of its own. It rejects a name that starts with a digit,
 whose import name wouldn't be a valid Python identifier.
 
+## `free_threading_support`: None / 1 - Unstable / 2 - Beta / 3 - Stable / 4 - Resilient
+
+How far the package supports free-threaded Python (3.14t and later), as the
+[Python Free-Threading Guide](https://py-free-threading.github.io/porting/) defines each level:
+None, `1 - Unstable`, `2 - Beta`, `3 - Stable`, or `4 - Resilient`. A level adds the matching
+`Programming Language :: Python :: Free Threading` classifier to `pyproject.toml`, and PR
+Validation follows that classifier: with it, PR Validation runs the tests on the free-threaded
+build of each listed version from 3.14 up, with `PYTHON_GIL=0`, so an extension that doesn't
+declare support can't quietly turn the GIL back on. From `3 - Stable` up, a failure blocks the
+merge; below that, it shows as a warning. `mise run test-free-threaded` runs the same tests
+locally.
+
+Copier asks it only on a project's first copy, and only for a Standard project; it defaults to
+None. After that, `pyproject.toml` owns the level: edit the classifier to change it.
+
 ## `cli`: Yes / No
 
 Yes adds a command-line interface built with [cyclopts](https://cyclopts.readthedocs.io/):

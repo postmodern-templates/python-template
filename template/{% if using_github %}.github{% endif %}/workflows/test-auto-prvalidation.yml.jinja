@@ -138,6 +138,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       versions: {% raw %}${{ steps.versions.outputs.versions }}{% endraw %}
+      free_threaded: {% raw %}${{ steps.free-threaded.outputs.free_threaded }}{% endraw %}
+      free_threaded_required: {% raw %}${{ steps.free-threaded.outputs.free_threaded_required }}{% endraw %}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
@@ -147,6 +149,11 @@ jobs:
         id: versions
         shell: bash
         run: mise x -- python scripts/python_versions.py --exclude-running --format github
+      # Empty without a Free Threading classifier in pyproject.toml.
+      - name: List Free-Threaded Versions to Test
+        id: free-threaded
+        shell: bash
+        run: mise x -- python scripts/python_versions.py --free-threaded --format github
 
   python-tests:
     needs: python-versions
@@ -171,9 +178,11 @@ jobs:
 
   # Branch protection requires this job, since the matrix's checks are named for
   # versions that come and go. A skipped python-tests means only mise's Python is
-  # maintained, which the tests job covers. It also gathers lowest-dependencies.
+  # maintained, which the tests job covers. It also gathers lowest-dependencies and
+  # free-threaded-tests. Free-threaded failures count only from the Free Threading
+  # classifier's 3 - Stable up; below that, they show as a warning.
   python-tests-passed:
-    needs: [python-versions, python-tests, lowest-dependencies]
+    needs: [python-versions, python-tests, lowest-dependencies, free-threaded-tests]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -184,6 +193,8 @@ jobs:
           VERSIONS: {% raw %}${{ needs.python-versions.result }}{% endraw %}
           TESTS: {% raw %}${{ needs.python-tests.result }}{% endraw %}
           LOWEST: {% raw %}${{ needs.lowest-dependencies.result }}{% endraw %}
+          FREE_THREADED: {% raw %}${{ needs.free-threaded-tests.result }}{% endraw %}
+          FREE_THREADED_REQUIRED: {% raw %}${{ needs.python-versions.outputs.free_threaded_required }}{% endraw %}
         run: |
           if [ "$VERSIONS" != success ] || { [ "$TESTS" != success ] && [ "$TESTS" != skipped ]; }; then
             echo "::error::Listing Python versions: $VERSIONS; testing them: $TESTS."
@@ -192,6 +203,13 @@ jobs:
           if [ "$LOWEST" != success ]; then
             echo "::error::Testing the lowest dependency versions: $LOWEST. Raise the lower bound that fails in pyproject.toml."
             exit 1
+          fi
+          if [ "$FREE_THREADED" != success ] && [ "$FREE_THREADED" != skipped ]; then
+            if [ "$FREE_THREADED_REQUIRED" = true ]; then
+              echo "::error::Testing free-threaded Python: $FREE_THREADED."
+              exit 1
+            fi
+            echo "::warning::Testing free-threaded Python: $FREE_THREADED. Below the Free Threading classifier's 3 - Stable, this doesn't block a merge."
           fi
 
   # Tests the oldest listed Python with each direct dependency at the lowest version
@@ -208,4 +226,28 @@ jobs:
       - name: Run Tests at the Lowest Dependency Versions
         shell: bash
         run: mise run test-lowest
+
+  # With a Free Threading classifier in pyproject.toml, tests each listed version from
+  # 3.14 up on its free-threaded build, with the GIL kept off, so an extension that
+  # doesn't declare support can't quietly turn it back on.
+  free-threaded-tests:
+    needs: python-versions
+    if: needs.python-versions.outputs.free_threaded != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        python: {% raw %}${{ fromJSON(needs.python-versions.outputs.free_threaded) }}{% endraw %}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          version: 2026.12.15 # jdx/mise
+      - name: Run Tests
+        shell: bash
+        env:
+          PYTHON: {% raw %}${{ matrix.python }}{% endraw %}
+          PYTHON_GIL: "0"
+        run: mise x -- uv run --locked --managed-python --python "$PYTHON" pytest
 {%- endif %}
