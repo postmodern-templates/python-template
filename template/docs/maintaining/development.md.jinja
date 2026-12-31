@@ -62,6 +62,11 @@ Run any of these with `mise run <task>`.
 | `provision-secrets` | Sets the secrets CI needs, via masked prompts; see [Platform Secrets](../secret-management/platform-secrets.md){% if is_template %} (not with Azure Key Vault){% endif %} |
 {%- endif %}
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |
+{%- if is_standard %}
+| `test` | Runs the tests with pytest, in uv's `.venv`; arguments pass through to pytest, as in `mise run test -k version` |
+| `test-all` | Runs the tests on each Python version `pyproject.toml`'s classifiers list, as PR Validation does, downloading each through uv |
+| `type-check` | Type-checks `src/` and `tests/` with ty |
+{%- endif %}
 {%- if is_template %}
 | `test` | Runs the render tests; see [Render Tests](render-tests.md) |
 | `template-docs-server` | Previews the template's docs rendered under every answer combination |
@@ -96,6 +101,12 @@ Where it goes depends on what it is:
 - **Libraries and packages**: declare them in the language's own manifest or lockfile. Renovate
   detects [many of these](https://docs.renovatebot.com/modules/manager/) natively, but not every
   ecosystem or file format.
+{%- if is_standard %} For this package, run `uv add <package>` for a runtime dependency or
+  `uv add --dev <package>==<version>` for a development one, and commit `pyproject.toml` and
+  `uv.lock`. A runtime dependency takes a range, such as `>=2.1`, since an exact pin would
+  conflict with other packages installed beside this one; `uv.lock` still pins its exact version
+  for development and CI.
+{%- endif %}
 - **Git hooks**: add a `local` hook to `.config/prek.toml` whose `entry` runs a tool pinned in
   `mise.toml`, not a remote hook repo or `additional_dependencies`. Renovate can't read
   `prek.toml` yet ([renovatebot/renovate#42254](https://github.com/renovatebot/renovate/pull/42254)),

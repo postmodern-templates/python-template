@@ -406,7 +406,7 @@ def test_update_reminds_to_sync_settings(prerelease_source, tmp_path):
 @pytest.mark.parametrize(
     ("extensible", "offers_azdo", "renamed"),
     [
-        (False, True, "{% if is_standard %}src{% endif %}/.keep"),
+        (False, True, "{% if is_standard %}pyproject.toml{% endif %}.jinja"),
         (
             True,
             False,

@@ -242,3 +242,12 @@ Template project, the pins under `template/`.
   a conflict in the next update. Renovate still updates the project's own dependencies,
   including any that share a name with a parent's but live in its own manifests.
 - **Yes** keeps every pin current between updates, at the cost of those conflicts.
+
+## `package_name`
+
+The package's distribution name: what `pip install` and PyPI call it. It defaults to
+`repo_name`, lowercased, with each run of `-`, `_`, and `.` replaced by `-`. The import name,
+also the package's directory under `src/`, lowercases it and replaces each such run with `_`,
+so `My.Package` imports as `my_package`. Copier asks it only for a Standard project, since a
+Template project ships no package of its own. It rejects a name that starts with a digit,
+whose import name wouldn't be a valid Python identifier.

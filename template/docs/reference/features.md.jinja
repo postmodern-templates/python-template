@@ -50,13 +50,28 @@ Build your own template from this one; it can keep receiving this template's upd
 
 ### Code Coverage Reporting
 
-{% if is_template %}Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR{% else %}PR{% endif %} validation publishes a Cobertura `coverage.xml` from the repo root{% if is_template and covers_azdo %} to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps{% elif covers_github %} to [Codecov](https://about.codecov.io/){% else %} to Azure Pipelines' built-in coverage reporting{% endif %}. Your own test command produces the file.
+{% if is_template %}Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR{% else %}PR{% endif %} validation publishes a Cobertura `coverage.xml` from the repo root{% if is_template and covers_azdo %} to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps{% elif covers_github %} to [Codecov](https://about.codecov.io/){% else %} to Azure Pipelines' built-in coverage reporting{% endif %}. {% if is_template %}In a Standard project, [pytest-cov](https://github.com/pytest-dev/pytest-cov) writes it on every test run; a Template project's own test command has to produce it.{% else %}[pytest-cov](https://github.com/pytest-dev/pytest-cov) writes it on every test run.{% endif %}
 {%- endif %}
 {%- if is_template or using_key_vault %}
 
 ### Azure Key Vault Secrets
 
 {% if is_template %}Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-secrets-azure-key-vault)), CI{% else %}CI{% endif %} reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored {% if is_template and covers_azdo %}on either platform{% elif covers_github %}in GitHub{% else %}in Azure DevOps{% endif %}. See [Azure Key Vault](../secret-management/azure-key-vault.md).
+{%- endif %}
+
+{%- if is_template or is_standard %}
+
+## Python Package
+
+{% if is_template %}A Standard project{% else %}This project{% endif %} is a Python package{% if is_template %}, named by [`package_name`](template-questions.md#package_name){% endif %}:
+
+- A `src/` layout, with a `py.typed` marker so type checkers read the package's annotations
+- Builds via [uv](https://docs.astral.sh/uv/)'s `uv_build` backend; `uv.lock` pins every dependency, and CI installs from it with `--locked`
+- Tests via [pytest](https://docs.pytest.org/) (`mise run test`), which PR Validation runs, in parallel, on each Python minor version that `pyproject.toml`'s `Programming Language :: Python :: 3.X` classifiers list. Monthly Maintenance keeps that list to the versions python.org maintains, per [endoflife.date](https://endoflife.date/python), that `requires-python` allows, and `requires-python`'s lower bound to the oldest of them. When a version is released, it opens a PR that adds it to the classifiers; when one reaches its end of life, the PR drops it and raises `requires-python` past it{% if is_template and covers_azdo %}. On Azure DevOps it also notifies `APPRISE_URL`{% elif using_azdo %}, and notifies `APPRISE_URL`{% endif %}. PR Validation warns when `requires-python` allows a version older than every listed one. A new project starts with every maintained version listed, and `requires-python` at the oldest
+- Type checking via [ty](https://github.com/astral-sh/ty) (`mise run type-check`), on each commit that changes Python and in every PR Validation run
+{%- if is_template or releases %}
+- {% if is_template %}With releases, Knope{% else %}Knope{% endif %} bumps the version in `pyproject.toml` and `uv.lock` along with the changelog
+{%- endif %}
 {%- endif %}
 
 ## Repository Management
@@ -133,8 +148,11 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 {%- endif %}
     - Link checking via [lychee](https://github.com/lycheeverse/lychee)
     - Markdown linting via [rumdl](https://github.com/rvben/rumdl)
-{%- if is_extensible %}
-    - Python linting and formatting via [Ruff](https://github.com/astral-sh/ruff) (Template projects only)
+{%- if using_ruff %}
+    - Python linting and formatting via [Ruff](https://github.com/astral-sh/ruff)
+{%- endif %}
+{%- if is_template or is_standard %}
+    - Python type checking via [ty](https://github.com/astral-sh/ty){% if is_template %} (Standard projects only){% endif %}
 {%- endif %}
     - Secret scanning via [betterleaks](https://github.com/betterleaks/betterleaks), which also runs in PR Validation; see [Secret Management](../secret-management/index.md#keeping-secrets-out-of-the-repo)
     - Shell script linting via [ShellCheck](https://github.com/koalaman/shellcheck)
@@ -161,7 +179,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 
 ## Support Files
 
-- `.gitignore`, set to ignore macOS `.DS_Store` files, Windows `Thumbs.db` files, and tool caches{% if is_extensible %} (plus Python bytecode caches in Template projects){% endif %}
+- `.gitignore`, set to ignore macOS `.DS_Store` files, Windows `Thumbs.db` files, tool caches, and Python bytecode caches{% if is_template %}, plus, in Standard projects, `.venv/` and build output{% elif is_standard %}, `.venv/`, and build output{% endif %}
 {%- if releases %}
 - `CHANGELOG.md`, maintained by Knope
 {%- endif %}

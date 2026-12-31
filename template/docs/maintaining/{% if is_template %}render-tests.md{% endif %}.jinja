@@ -45,7 +45,7 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | Test | Checks |
 | --- | --- |
 | `test_nav_completeness` | `zensical.toml`'s nav and the `docs/` tree list the same pages |
-| `test_hook_tools_available` | Every prek hook's tool is installed by mise |
+| `test_hook_tools_available` | Every tool a prek hook runs is installed by mise |
 | `test_prek_pins_renovate_can_update` | Every prek hook is local or builtin, so `mise.toml` pins its tool where Renovate can update it |
 | `test_github_only_template_omits_azdo` | A template whose projects are always on GitHub (`template_offers_azdo: false`) names GitHub alone in its README, docs, and copier.yml |
 | `test_lychee_skips_own_docs` | The lychee hook's exclude for the project's own docs also skips `zensical.toml`'s `site_url`, which has no trailing slash |
@@ -68,6 +68,27 @@ Checks the rendered content and config agree with each other, per `ANSWER_MATRIX
 | `test_copier_update_report` | Every project's `scripts/copier_update.py --report`, the Copier Update Check's notification body, names the newest release in the current parent major apart from a new major |
 | `test_key_vault_wiring` | Each job that reads a secret fetches it from Key Vault, or none does |
 | `test_before_migrations_read_no_answers` | No before-stage migration's `when:` reads an answer, which Copier leaves unset there |
+
+## `tests/test_python.py`
+
+Checks the Python package that Standard projects get.
+
+| Test | Checks |
+| --- | --- |
+| `test_package_layout` | `pyproject.toml` names the package by `package_name`, and `src/` holds it, with `py.typed`, under its import name |
+| `test_ci_tests_every_maintained_python` | PR Validation tests each Python version `pyproject.toml`'s classifiers list, in a matrix, offline and with no version pinned{% if covers_github %}; on GitHub, branch protection requires `python-tests-passed`, which gathers the matrix's results{% endif %} |
+| `test_python_versions_maintained` | `python_versions.py` supports each maintained Python 3 minor that `requires-python` allows, across its specifier forms, given fixed endoflife.date data |
+| `test_python_versions_rejects_unknown_specifier` | `python_versions.py` fails on a `requires-python` form it can't read |
+| `test_python_versions_ci_output` | `python_versions.py` writes GitHub's JSON list output{% if covers_azdo %} and Azure Pipelines' matrix variable{% endif %} |
+| `test_python_versions_warns_of_untested` | `python_versions.py` warns when `requires-python` allows a version older than every listed one |
+| `test_python_versions_update_writes_the_pr` | A change to the maintained versions rewrites the classifiers as tombi formats them, raises `requires-python` past a version at its end of life, and writes the PR's title and body; no change writes no PR |
+| `test_python_versions_raise_floor` | `python_versions.py` raises `requires-python`'s lower bound to the oldest listed minor, never lowers it, and keeps its other clauses, across its specifier forms |
+| `test_python_versions_describe_floor_only` | Raising `requires-python` with no change to the listed versions still gets a PR title |
+| `test_python_versions_copy_starts_at_oldest` | A copy raises `requires-python` to the oldest maintained minor and lists each one, and changes nothing when endoflife.date is unreachable |
+| `test_monthly_maintenance_updates_python_versions` | Monthly Maintenance's Python Versions Update job opens a PR for a change to the supported versions{% if covers_azdo %}, and on Azure DevOps notifies `APPRISE_URL`{% endif %}; a manual run can pick it alone |
+| `test_knope_versions_the_package` | A release bumps `pyproject.toml` and the project's own entry in `uv.lock`, by its normalized name |
+| `test_template_projects_get_no_package` | A Template project gets no `pyproject.toml` or `src/` |
+| `test_starter_project_passes_its_checks` | The starter package locks with uv, passes its tests (writing `coverage.xml`) and ty, its `uv.lock` matches Knope's regex, and `python_versions.py --update` leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date |
 
 ## `tests/test_validators.py`
 

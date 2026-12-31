@@ -16,6 +16,10 @@ preview = true
 select = ["B", "C", "D", "DOC", "E", "F", "I", "N", "S", "UP", "W"]
 ignore = ["D203", "D213"]
 
+[lint.per-file-ignores]
+# pytest checks with bare assert statements.
+"tests/**" = ["S101"]
+
 [format]
 quote-style = "double"
 indent-style = "space"

@@ -118,28 +118,27 @@ def test_nav_completeness(rendered, answers):
     assert not errors, "\n\n".join(errors)  # noqa: S101
 
 
-def _entry_tool(entry: str) -> str | None:
-    """Extract the mise tool from a `mise x <tool> -- <command>` prek hook entry.
+def _entry_tools(entry: str) -> list[str] | None:
+    """Extract the mise tools from a `mise x <tool>... -- <command>` prek hook entry.
 
     Returns:
-        The tool, as mise.toml's [tools] names it, or None if the entry doesn't follow
+        Each tool, as mise.toml's [tools] names it, or None if the entry doesn't follow
         that pattern (e.g. a hook that isn't backed by a mise-managed CLI at all).
 
     """
-    match = re.match(r"mise x (\S+) -- ", entry)
-    return match[1] if match else None
+    match = re.match(r"mise x ((?:\S+ )+)-- ", entry)
+    return match[1].split() if match else None
 
 
 def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
     """Verify every local prek hook's tool is installed in mise.toml.
 
-    prek.toml.jinja gates each hook on the same condition as its tool's entry in
-    mise.toml.jinja (ruff-check and ruff-format on `is_template`, arbitre on
-    `covers_github`), so every hook present in a render must have its
-    tool, without guessing whether the hook would match a file. This catches a tool
-    missing from mise.toml for one answer combination, such as arbitre for an Azure
-    DevOps Template project. Each hook names its tool as mise.toml does, so `mise x`
-    installs only that tool.
+    prek.toml.jinja gates each hook on the same condition as its tools' entries in
+    mise.toml.jinja (arbitre on `covers_github`, for one), so every hook present in a
+    render must have its tools, without guessing whether the hook would match a file.
+    This catches a tool missing from mise.toml for one answer combination, such as
+    arbitre for an Azure DevOps Template project. Each hook names its tools as
+    mise.toml does, so `mise x` installs only those tools.
 
     Returns:
         One error string per hook whose tool isn't installed.
@@ -156,20 +155,22 @@ def _check_hook_tools_available(prek_toml: Path, mise_toml: Path) -> list[str]:
         if repo.get("repo") != "local":
             continue
         for hook in repo.get("hooks", []):
-            tool = _entry_tool(hook.get("entry", ""))
-            if tool is None:
+            tools = _entry_tools(hook.get("entry", ""))
+            if tools is None:
                 continue
             checked += 1
-            if tool not in installed_tools:
-                errors.append(
-                    f"hook {hook['id']!r} needs {tool!r}, which isn't in "
-                    "mise.toml's [tools]"
-                )
-    # A render with no matching entries means _entry_tool's pattern drifted from the
+            errors.extend(
+                f"hook {hook['id']!r} needs {tool!r}, which isn't in mise.toml's "
+                "[tools]"
+                for tool in tools
+                if tool not in installed_tools
+            )
+    # A render with no matching entries means _entry_tools' pattern drifted from the
     # hook entry format, which would otherwise make this check silently pass.
     if not checked:
         errors.append(
-            "no local prek hook entry matched the `mise x <tool> -- <command>` pattern"
+            "no local prek hook entry matched the `mise x <tool>... -- <command>` "
+            "pattern"
         )
     return errors
 

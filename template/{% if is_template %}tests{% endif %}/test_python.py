@@ -1,0 +1,404 @@
+"""Checks the Python package that Standard projects get.
+
+The end-to-end test locks and runs a rendered project with uv and updates its Python
+versions, so it needs uv on PATH and network access to PyPI and endoflife.date. The
+python_versions.py tests use fixed endoflife.date data instead.
+"""
+
+import importlib.util
+import json
+import re
+import shutil
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+import yaml
+from conftest import RENDERABLE_ANSWERS, _run, rendered_params
+
+
+def _is_standard(answers: dict) -> bool:
+    return answers.get("project_type", "Standard") == "Standard"
+
+
+def _first_standard() -> dict:
+    return next(a for a in RENDERABLE_ANSWERS if _is_standard(a))
+
+
+def _knope_regex(rust_regex: str) -> re.Pattern:
+    """Compile a Knope (Rust) regex, whose named groups Python spells (?P<name>).
+
+    Returns:
+        The compiled pattern.
+
+    """
+    return re.compile(rust_regex.replace("(?<", "(?P<"))
+
+
+def _names(answers: dict) -> tuple[str, str]:
+    """Return the package's distribution and import names for an entry.
+
+    Returns:
+        The distribution name and the import name, as copier.yml derives them.
+
+    """
+    package = answers.get(
+        "package_name", re.sub(r"[-_.]+", "-", answers["repo_name"].lower())
+    )
+    return package, re.sub(r"[-_.]+", "_", package.lower())
+
+
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_package_layout(rendered, answers):
+    """pyproject.toml names the package, and src/ holds it under its import name."""
+    package, module = _names(answers)
+    project = tomllib.loads((rendered / "pyproject.toml").read_text("utf-8"))
+    # S101: `assert` is the normal, expected way to fail a pytest test.
+    assert project["project"]["name"] == package  # noqa: S101
+    assert project["project"]["version"] == "0.0.0"  # noqa: S101
+    assert (rendered / "src" / module / "__init__.py").is_file()  # noqa: S101
+    assert (rendered / "src" / module / "py.typed").is_file()  # noqa: S101
+    assert list((rendered / "tests").glob("test_*.py"))  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_ci_tests_every_maintained_python(rendered, answers):
+    """PR Validation tests each Python pyproject.toml's classifiers list, in a matrix.
+
+    No version is pinned in CI, and listing them needs no network. On GitHub, branch
+    protection requires the job that gathers the matrix's results.
+    """
+    listing = "python scripts/python_versions.py --exclude-running --format "
+    if answers["developer_platform"] == "GitHub":
+        ci_path = rendered / ".github" / "workflows" / "test-auto-prvalidation.yml"
+        ci = yaml.safe_load(ci_path.read_text(encoding="utf-8"))
+        jobs = ci["jobs"]
+        steps = jobs["python-versions"]["steps"]
+        assert any(listing + "github" in s.get("run", "") for s in steps)  # noqa: S101
+        matrix = jobs["python-tests"]["strategy"]["matrix"]["python"]
+        assert "fromJSON(needs.python-versions.outputs.versions)" in matrix  # noqa: S101
+        assert jobs["python-tests-passed"]["if"] == "always()"  # noqa: S101
+        settings = yaml.safe_load(
+            (rendered / ".github" / "settings.yml").read_text(encoding="utf-8")
+        )
+        rules = yaml.safe_dump(settings)
+        assert "context: python-tests-passed" in rules  # noqa: S101
+    else:
+        ci_path = rendered / ".azurepipelines" / "test-auto-prvalidation.yml"
+        ci = yaml.safe_load(ci_path.read_text(encoding="utf-8"))
+        jobs = {j["job"]: j for j in ci["stages"][0]["jobs"]}
+        steps = jobs["python_versions"]["steps"]
+        assert any(listing + "azdo" in s.get("bash", "") for s in steps)  # noqa: S101
+        matrix = jobs["python_tests"]["strategy"]["matrix"]
+        assert "outputs['versions.matrix']" in matrix  # noqa: S101
+    text = ci_path.read_text(encoding="utf-8")
+    assert not re.search(r"--python \d", text), "CI pins a Python version"  # noqa: S101
+
+
+def _python_versions(rendered: Path):
+    """Import a render's scripts/python_versions.py.
+
+    Returns:
+        The module.
+
+    """
+    path = rendered / "scripts" / "python_versions.py"
+    spec = importlib.util.spec_from_file_location("python_versions", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# endoflife.date's releases, as of 3.15's release: newest first, as the API lists them.
+RELEASES = [
+    {"name": name, "isEol": eol}
+    for name, eol in [
+        ("3.15", False),
+        ("3.14", False),
+        ("3.13", False),
+        ("3.12", False),
+        ("3.11", False),
+        ("3.10", True),
+        ("3.9", True),
+        ("2.7", True),
+    ]
+]
+
+
+@pytest.mark.parametrize(
+    ("requires_python", "expected"),
+    [
+        (">=3.11", ["3.11", "3.12", "3.13", "3.14", "3.15"]),
+        (">=3.9", ["3.11", "3.12", "3.13", "3.14", "3.15"]),
+        (">=3.12,<3.15", ["3.12", "3.13", "3.14"]),
+        (">3.11", ["3.11", "3.12", "3.13", "3.14", "3.15"]),
+        ("~=3.13", ["3.13", "3.14", "3.15"]),
+        ("==3.13.*", ["3.13"]),
+        (">=3.11, !=3.12.*", ["3.11", "3.13", "3.14", "3.15"]),
+    ],
+)
+def test_python_versions_maintained(_render_cache, requires_python, expected):
+    """Each maintained Python 3 minor that requires-python allows is supported.
+
+    `>3.11` allows 3.11's later patch releases, so it keeps 3.11.
+    """
+    module = _python_versions(_render_cache(_first_standard()))
+    assert module.maintained(RELEASES, requires_python) == expected  # noqa: S101
+
+
+def test_python_versions_rejects_unknown_specifier(_render_cache):
+    """A requires-python form the script can't read fails loudly, not silently."""
+    module = _python_versions(_render_cache(_first_standard()))
+    with pytest.raises(ValueError, match="Unsupported requires-python clause"):
+        module.maintained(RELEASES, ">=3.11; python_version")
+
+
+def test_python_versions_ci_output(_render_cache, tmp_path, monkeypatch, capsys):
+    """GitHub gets a JSON list output, and Azure Pipelines a matrix variable."""
+    module = _python_versions(_render_cache(_first_standard()))
+    output = tmp_path / "github_output"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(output))
+    module.emit(["3.11", "3.12"], "github")
+    assert output.read_text(encoding="utf-8") == 'versions=["3.11", "3.12"]\n'  # noqa: S101
+    module.emit(["3.11"], "azdo")
+    variable = "##vso[task.setvariable variable=matrix;isOutput=true]"
+    line = next(x for x in capsys.readouterr().out.splitlines() if variable in x)
+    matrix = json.loads(line.removeprefix(variable))
+    assert matrix == {"py3_11": {"PYTHON_VERSION": "3.11"}}  # noqa: S101
+
+
+def test_python_versions_warns_of_untested(_render_cache):
+    """requires-python allowing a minor older than every listed one draws a warning."""
+    module = _python_versions(_render_cache(_first_standard()))
+    assert module.untested_warnings(">=3.11", ["3.11", "3.12"]) == []  # noqa: S101
+    warnings = module.untested_warnings(">=3.10", ["3.11", "3.12"])
+    assert len(warnings) == 1  # noqa: S101
+    assert "allows Python 3.10" in warnings[0]  # noqa: S101
+
+
+def _project_copy(_render_cache, tmp_path, monkeypatch, module_args):
+    """Copy a Standard render's pyproject.toml into tmp_path and chdir there.
+
+    Returns:
+        The copied pyproject.toml.
+
+    """
+    rendered = _render_cache(_first_standard())
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text(
+        (rendered / "pyproject.toml").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["python_versions.py", *module_args])
+    return pyproject
+
+
+def _tombi_clean(pyproject: Path) -> None:
+    result = _run(["tombi", "format", "--check", str(pyproject)])
+    assert result.returncode == 0, result.stdout + result.stderr  # noqa: S101
+
+
+def test_python_versions_update_writes_the_pr(_render_cache, tmp_path, monkeypatch):
+    """A change to the maintained versions rewrites pyproject.toml and the PR.
+
+    A version's end of life raises requires-python past it. The classifiers stay as
+    tombi formats them, so prek leaves the PR's commit alone.
+    With nothing to change, no PR files appear.
+    """
+    module = _python_versions(_render_cache(_first_standard()))
+    pyproject = _project_copy(
+        _render_cache, tmp_path, monkeypatch, ["--update", "--pr-dir", "pr"]
+    )
+    monkeypatch.setattr(module, "fetch_releases", lambda: RELEASES)
+    assert module.main() == 0  # noqa: S101
+    assert not (tmp_path / "pr").exists()  # noqa: S101
+
+    # A year on: 3.16 is out, and 3.11 has reached its end of life.
+    releases = [
+        {"name": "3.16", "isEol": False},
+        *RELEASES[:4],
+        {"name": "3.11", "isEol": True},
+        *RELEASES[5:],
+    ]
+    monkeypatch.setattr(module, "fetch_releases", lambda: releases)
+    assert module.main() == 0  # noqa: S101
+    text = pyproject.read_text(encoding="utf-8")
+    listed = module.listed_versions(text)
+    assert listed == ["3.12", "3.13", "3.14", "3.15", "3.16"]  # noqa: S101
+    project = tomllib.loads(text)["project"]
+    assert project["requires-python"] == ">=3.12"  # noqa: S101
+    classifiers = project["classifiers"]
+    assert "Programming Language :: Python :: 3 :: Only" in classifiers  # noqa: S101
+    _tombi_clean(pyproject)
+    title = (tmp_path / "pr" / "title.txt").read_text(encoding="utf-8").strip()
+    assert title == "feat: support Python 3.16, drop Python 3.11"  # noqa: S101
+    body = (tmp_path / "pr" / "body.md").read_text(encoding="utf-8")
+    assert "Raises requires-python from `>=3.11` to `>=3.12`" in body  # noqa: S101
+
+
+@pytest.mark.parametrize(
+    ("requires_python", "expected"),
+    [
+        (">=3.12", ">=3.12"),
+        (">=3.13", ">=3.13"),
+        (">=3.11", ">=3.12"),
+        (">=3.9, <4", ">=3.12, <4"),
+        (">3.10,!=3.13.*", ">=3.12,!=3.13.*"),
+        ("~=3.11", "~=3.12"),
+        ("<4", ">=3.12,<4"),
+    ],
+)
+def test_python_versions_raise_floor(_render_cache, requires_python, expected):
+    """requires-python's lower bound rises to the oldest listed minor, never falls.
+
+    Its other clauses stay, and a `~=` clause keeps its upper bound.
+    """
+    module = _python_versions(_render_cache(_first_standard()))
+    assert module.raise_floor(requires_python, "3.12") == expected  # noqa: S101
+
+
+def test_python_versions_describe_floor_only(_render_cache):
+    """Raising requires-python with the same versions listed still titles the PR."""
+    module = _python_versions(_render_cache(_first_standard()))
+    versions = ["3.11", "3.12"]
+    title, body = module.describe(versions, versions, ">=3.10", ">=3.11")
+    assert title == "feat: require Python 3.11"  # noqa: S101
+    assert "from `>=3.10` to `>=3.11`" in body  # noqa: S101
+
+
+def test_python_versions_copy_starts_at_oldest(_render_cache, tmp_path, monkeypatch):
+    """A copy starts at the oldest maintained minor, and changes nothing offline."""
+    module = _python_versions(_render_cache(_first_standard()))
+    pyproject = _project_copy(_render_cache, tmp_path, monkeypatch, ["--copy"])
+
+    def offline():
+        raise SystemExit("Couldn't read the API.")
+
+    monkeypatch.setattr(module, "fetch_releases", offline)
+    before = pyproject.read_text(encoding="utf-8")
+    assert module.main() == 0  # noqa: S101
+    assert pyproject.read_text(encoding="utf-8") == before  # noqa: S101
+
+    releases = [{"name": "3.16", "isEol": False}, *RELEASES[:4]]
+    monkeypatch.setattr(module, "fetch_releases", lambda: releases)
+    assert module.main() == 0  # noqa: S101
+    text = pyproject.read_text(encoding="utf-8")
+    assert tomllib.loads(text)["project"]["requires-python"] == ">=3.12"  # noqa: S101
+    listed = module.listed_versions(text)
+    assert listed == ["3.12", "3.13", "3.14", "3.15", "3.16"]  # noqa: S101
+    _tombi_clean(pyproject)
+
+
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_monthly_maintenance_updates_python_versions(rendered, answers):
+    """Monthly Maintenance opens a PR for a change to the supported versions.
+
+    On Azure DevOps it also notifies APPRISE_URL. Each platform's manual run can pick
+    the job alone.
+    """
+    update = "python scripts/python_versions.py --update --pr-dir"
+    if answers["developer_platform"] == "GitHub":
+        path = rendered / ".github" / "workflows" / "maint-auto-monthlymaintenance.yml"
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # PyYAML reads the bare `on` key as True.
+        options = workflow[True]["workflow_dispatch"]["inputs"]["job"]["options"]
+        assert "python_versions" in options  # noqa: S101
+        job = workflow["jobs"]["python-versions"]
+        assert job["permissions"] == {  # noqa: S101
+            "contents": "write",
+            "pull-requests": "write",
+            "actions": "write",
+        }
+        runs = "\n".join(step.get("run", "") for step in job["steps"])
+        assert update in runs  # noqa: S101
+        assert "gh pr create" in runs  # noqa: S101
+        assert "apprise" not in runs  # noqa: S101
+    else:
+        path = rendered / ".azurepipelines" / "maint-auto-monthlymaintenance.yml"
+        pipeline = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert "python_versions" in pipeline["parameters"][0]["values"]  # noqa: S101
+        text = path.read_text(encoding="utf-8")
+        job = text[text.index("- job: python_versions") :]
+        for expected in (update, "az repos pr create", "mise x -- apprise"):
+            assert expected in job, expected  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_knope_versions_the_package(rendered, answers):
+    """A release bumps pyproject.toml and the project's own entry in uv.lock."""
+    if not (rendered / "knope.toml").is_file():
+        pytest.skip("This entry doesn't publish releases.")
+    package, _ = _names(answers)
+    knope = tomllib.loads((rendered / "knope.toml").read_text(encoding="utf-8"))
+    files = knope["package"]["versioned_files"]
+    assert "pyproject.toml" in files  # noqa: S101
+    lock = next(f for f in files if isinstance(f, dict) and f["path"] == "uv.lock")
+    # uv.lock records the normalized name, as PEP 503 spells it.
+    normalized = re.sub(r"[-_.]+", "-", package.lower())
+    entry = f'name = "{normalized}"\nversion = "1.2.3"\n'
+    lock_text = f'[[package]]\n{entry}source = {{ editable = "." }}\n'
+    match = _knope_regex(lock["regex"]).search(lock_text)
+    assert match, lock["regex"]  # noqa: S101
+    assert match["version"] == "1.2.3"  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params(lambda a: not _is_standard(a)))
+def test_template_projects_get_no_package(rendered, answers):
+    """A Template project ships no package of its own."""
+    assert not (rendered / "pyproject.toml").exists()  # noqa: S101
+    assert not (rendered / "src").exists()  # noqa: S101
+
+
+STARTER_ENTRY = "github-standard-private-none-docs-site-stable"
+
+
+@pytest.mark.parametrize("answers", rendered_params(lambda a: a["id"] == STARTER_ENTRY))
+def test_starter_project_passes_its_checks(
+    rendered, answers, tmp_path: Path, monkeypatch
+):
+    """The starter package locks, passes its tests and ty, and lists its Pythons.
+
+    Its uv.lock also has to match Knope's regex. This entry has a package name of its
+    own and code coverage, so the lock, the import name, and the coverage options all
+    get exercised.
+    """
+    # This suite's own pytest options would reach the project's pytest, and the
+    # project's mise.toml has uv run its Python on mise's pin.
+    monkeypatch.delenv("PYTEST_ADDOPTS", raising=False)
+    monkeypatch.setenv("UV_NO_MANAGED_PYTHON", "true")
+    project = tmp_path / "project"
+    shutil.copytree(rendered, project)
+    uv = shutil.which("uv")
+    assert uv, "uv isn't on PATH; run the suite through `mise x --`."  # noqa: S101
+    for command in (
+        [uv, "lock"],
+        [uv, "run", "--locked", "pytest"],
+        [uv, "run", "--locked", "ty", "check"],
+    ):
+        result = _run(command, cwd=project)
+        assert result.returncode == 0, (  # noqa: S101
+            f"{' '.join(command[1:])} failed:\n{result.stdout}\n{result.stderr}"
+        )
+    assert (project / "coverage.xml").is_file()  # noqa: S101
+
+    script = [sys.executable, "scripts/python_versions.py"]
+    updated = _run([*script, "--update"], cwd=project)
+    assert updated.returncode == 0, updated.stdout + updated.stderr  # noqa: S101
+    listed = _run(script, cwd=project)
+    assert listed.returncode == 0, listed.stdout + listed.stderr  # noqa: S101
+    versions = json.loads(listed.stdout)
+    assert versions, "endoflife.date listed no maintained Python"  # noqa: S101
+    _tombi_clean(project / "pyproject.toml")
+
+    knope = tomllib.loads((project / "knope.toml").read_text(encoding="utf-8"))
+    lock = next(
+        f
+        for f in knope["package"]["versioned_files"]
+        if isinstance(f, dict) and f["path"] == "uv.lock"
+    )
+    match = _knope_regex(lock["regex"]).search(
+        (project / "uv.lock").read_text(encoding="utf-8")
+    )
+    assert match, "knope.toml's uv.lock regex doesn't match the real uv.lock"  # noqa: S101
+    assert match["version"] == "0.0.0"  # noqa: S101

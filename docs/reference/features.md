@@ -35,11 +35,21 @@ Optionally (via [`agent_instructions`](template-questions.md#agent_instructions-
 
 ### Code Coverage Reporting
 
-Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR validation publishes a Cobertura `coverage.xml` from the repo root to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. Your own test command produces the file.
+Optionally (via [`code_coverage`](template-questions.md#code_coverage-yes-no)), PR validation publishes a Cobertura `coverage.xml` from the repo root to [Codecov](https://about.codecov.io/) on GitHub, or to Azure Pipelines' built-in coverage reporting on Azure DevOps. In a Standard project, [pytest-cov](https://github.com/pytest-dev/pytest-cov) writes it on every test run; a Template project's own test command has to produce it.
 
 ### Azure Key Vault Secrets
 
 Optionally (via [`secrets_store`](template-questions.md#secrets_store-platform-secrets-azure-key-vault)), CI reads its secrets from an Azure Key Vault at run time instead of from platform secrets, signing in through a federated identity, so no Azure credential is stored on either platform. See [Azure Key Vault](../secret-management/azure-key-vault.md).
+
+## Python Package
+
+A Standard project is a Python package, named by [`package_name`](template-questions.md#package_name):
+
+- A `src/` layout, with a `py.typed` marker so type checkers read the package's annotations
+- Builds via [uv](https://docs.astral.sh/uv/)'s `uv_build` backend; `uv.lock` pins every dependency, and CI installs from it with `--locked`
+- Tests via [pytest](https://docs.pytest.org/) (`mise run test`), which PR Validation runs, in parallel, on each Python minor version that `pyproject.toml`'s `Programming Language :: Python :: 3.X` classifiers list. Monthly Maintenance keeps that list to the versions python.org maintains, per [endoflife.date](https://endoflife.date/python), that `requires-python` allows, and `requires-python`'s lower bound to the oldest of them. When a version is released, it opens a PR that adds it to the classifiers; when one reaches its end of life, the PR drops it and raises `requires-python` past it. On Azure DevOps it also notifies `APPRISE_URL`. PR Validation warns when `requires-python` allows a version older than every listed one. A new project starts with every maintained version listed, and `requires-python` at the oldest
+- Type checking via [ty](https://github.com/astral-sh/ty) (`mise run type-check`), on each commit that changes Python and in every PR Validation run
+- With releases, Knope bumps the version in `pyproject.toml` and `uv.lock` along with the changelog
 
 ## Repository Management
 
@@ -79,7 +89,8 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
     - `.github/settings.yml` validation via [gh-infra](https://github.com/babarot/gh-infra) (GitHub only); PR Validation also reminds you to apply a changed file after merging
     - Link checking via [lychee](https://github.com/lycheeverse/lychee)
     - Markdown linting via [rumdl](https://github.com/rvben/rumdl)
-    - Python linting and formatting via [Ruff](https://github.com/astral-sh/ruff) (Template projects only)
+    - Python linting and formatting via [Ruff](https://github.com/astral-sh/ruff)
+    - Python type checking via [ty](https://github.com/astral-sh/ty) (Standard projects only)
     - Secret scanning via [betterleaks](https://github.com/betterleaks/betterleaks), which also runs in PR Validation; see [Secret Management](../secret-management/index.md#keeping-secrets-out-of-the-repo)
     - Shell script linting via [ShellCheck](https://github.com/koalaman/shellcheck)
     - Spell checking via [typos](https://github.com/crate-ci/typos)
@@ -99,7 +110,7 @@ Documentation is set up with [Zensical](https://zensical.org/), the successor to
 
 ## Support Files
 
-- `.gitignore`, set to ignore macOS `.DS_Store` files, Windows `Thumbs.db` files, and tool caches (plus Python bytecode caches in Template projects)
+- `.gitignore`, set to ignore macOS `.DS_Store` files, Windows `Thumbs.db` files, tool caches, and Python bytecode caches, plus, in Standard projects, `.venv/` and build output
 - `CHANGELOG.md`, maintained by Knope
 - `AGENTS.md`, instructions for AI coding agents
 - `CODE_OF_CONDUCT.md`, derived from [The Contributor Covenant](https://www.contributor-covenant.org/) (public projects only)

@@ -94,14 +94,15 @@ Follow [Adding a Dependency or Tool](development.md#adding-a-dependency-or-tool)
 them, and listing them in the `renovate_parent_dependencies` rule, so your own projects leave
 them to your template's updates.
 
-### Linting your projects' Python
+### Building on the Python package
 
-This template lints and formats Python with Ruff only in Template projects, for their scripts
-and tests. If your projects are Python code, change the default of `using_ruff` in your
-`copier.yml` to `true`. Every project then gets the Ruff pin in `mise.toml`, the `ruff check`
-and `ruff format` prek hooks, `.config/ruff.toml`, and the VS Code extension. The hooks pass
-`--config .config/ruff.toml`, so Ruff ignores a `[tool.ruff]` table in a project's
-`pyproject.toml`; set the rules your projects get in your `template/` copy of that file.
+Every Standard project from this template is a Python package (see
+[Features](../reference/features.md#python-package)), and every project lints and formats
+its Python with Ruff. Add your domain's code beside the starter package under `src/`, and its
+dependencies to `template/`'s `pyproject.toml`, pinned exactly in the `dev` group or as a range
+in `dependencies`. The Ruff hooks pass `--config .config/ruff.toml`, so Ruff ignores a
+`[tool.ruff]` table in a project's `pyproject.toml`; set the rules your projects get in your
+`template/` copy of that file.
 
 ### Adding a new Copier question
 

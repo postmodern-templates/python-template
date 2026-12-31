@@ -40,6 +40,9 @@ ANSWER_MATRIX = [
     {
         "id": "github-standard-private-none-docs-site-stable",
         **COMMON,
+        # The only entry with a package name of its own; the rest use repo_name's
+        # default. Its capitals and runs of separators normalize in the import name.
+        "package_name": "Render_Test..Pkg",
         "developer_platform": "GitHub",
         "github_username": "octocat",
         "project_type": "Standard",
@@ -274,6 +277,31 @@ INVALID_ANSWER_MATRIX = [
         "zensical_target": "docs-site Directory in Repo",
         "lifecycle": "Pre-Alpha",
         "expected_error": "Not Supported on Azure DevOps: choose None",
+    },
+    {
+        "id": "package-name-with-space-rejected",
+        **COMMON,
+        "package_name": "render test",
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_visibility": "Public",
+        "license": "MIT",
+        "zensical_target": "GitHub Pages",
+        "lifecycle": "Pre-Alpha",
+        "expected_error": "Package names may only contain letters, digits",
+    },
+    {
+        # A valid distribution name, but its import name wouldn't be an identifier.
+        "id": "package-name-starting-with-digit-rejected",
+        **COMMON,
+        "package_name": "2render",
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_visibility": "Public",
+        "license": "MIT",
+        "zensical_target": "GitHub Pages",
+        "lifecycle": "Pre-Alpha",
+        "expected_error": "Package names must start with a letter",
     },
 ]
 

@@ -84,6 +84,18 @@ jobs:
           if ! git diff --quiet "origin/$BASE_REF...HEAD" -- .github/settings.yml; then
             echo "::warning file=.github/settings.yml::After merging, run 'mise run sync-repo-settings' to apply this file to GitHub."
           fi
+{%- if is_standard %}
+      # Prek type-checks only when a PR changes Python files; a dependency bump in
+      # pyproject.toml can break the types too.
+      - name: Type Check
+        shell: bash
+        run: mise run type-check
+      # On mise's Python, whose coverage.xml is the one published. The python-tests jobs
+      # cover every other maintained Python.
+      - name: Run Tests
+        shell: bash
+        run: mise run test
+{%- endif %}
 {%- if is_template %}
       - name: Run Template Render Tests
         shell: bash
@@ -109,4 +121,65 @@ jobs:
           token: {% raw %}${{ {% endraw %}{{ 'env' if using_key_vault else 'secrets' }}{% raw %}.CODECOV_TOKEN }}{% endraw %}
           files: coverage.xml
           fail_ci_if_error: false
+{%- endif %}
+{%- if is_standard %}
+
+  # Lists the Python versions pyproject.toml's classifiers name, less mise's, which the
+  # tests job covers. Monthly Maintenance keeps the classifiers to the versions
+  # python.org maintains.
+  python-versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      versions: {% raw %}${{ steps.versions.outputs.versions }}{% endraw %}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          version: 2026.12.15 # jdx/mise
+      - name: List Python Versions to Test
+        id: versions
+        shell: bash
+        run: mise x -- python scripts/python_versions.py --exclude-running --format github
+
+  python-tests:
+    needs: python-versions
+    if: needs.python-versions.outputs.versions != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        python: {% raw %}${{ fromJSON(needs.python-versions.outputs.versions) }}{% endraw %}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5
+        with:
+          version: 2026.12.15 # jdx/mise
+      # --managed-python lets uv download this Python, since mise pins only its own.
+      - name: Run Tests
+        shell: bash
+        env:
+          PYTHON: {% raw %}${{ matrix.python }}{% endraw %}
+        run: mise x -- uv run --locked --managed-python --python "$PYTHON" pytest
+
+  # Branch protection requires this job, since the matrix's checks are named for
+  # versions that come and go. A skipped python-tests means only mise's Python is
+  # maintained, which the tests job covers.
+  python-tests-passed:
+    needs: [python-versions, python-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check Every Python Version Passed
+        shell: bash
+        env:
+          VERSIONS: {% raw %}${{ needs.python-versions.result }}{% endraw %}
+          TESTS: {% raw %}${{ needs.python-tests.result }}{% endraw %}
+        run: |
+          if [ "$VERSIONS" != success ] || { [ "$TESTS" != success ] && [ "$TESTS" != skipped ]; }; then
+            echo "::error::Listing Python versions: $VERSIONS; testing them: $TESTS."
+            exit 1
+          fi
 {%- endif %}
