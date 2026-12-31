@@ -1357,6 +1357,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#api_docs-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>api_docs</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cli-yes-no" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1795,6 +1806,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#api_docs-yes-no" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        <code>api_docs</code>: Yes / No
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cli-yes-no" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -2125,6 +2147,14 @@ merge; below that, it shows as a warning. <code>mise run test-free-threaded</cod
 locally.</p>
 <p>Copier asks it only on a project's first copy, and only for a Standard project; it defaults to
 None. After that, <code>pyproject.toml</code> owns the level: edit the classifier to change it.</p>
+<h2 id="api_docs-yes-no"><code>api_docs</code>: Yes / No<a class="headerlink" href="#api_docs-yes-no" title="Permanent link">&para;</a></h2>
+<p>Asked only for a Standard project that builds docs (<code>zensical_target</code> other than None). Yes adds
+<code>docs/reference/api.md</code>, whose <code>&lt;import name&gt;</code> <a href="https://mkdocstrings.github.io/">mkdocstrings</a>
+replaces with the package's public API, rendered from its Google-style docstrings, and lists
+it in the nav under Reference. mkdocstrings-python joins Zensical's mise tool (its <code>with</code> list),
+since Zensical loads it as a plugin, and reads <code>src/</code> without installing the package. Zensical
+doesn't report a docstring mkdocstrings can't parse, so Ruff's <code>D</code> and <code>DOC</code> rules keep the
+docstrings sound. Defaults to no.</p>
 <h2 id="cli-yes-no"><code>cli</code>: Yes / No<a class="headerlink" href="#cli-yes-no" title="Permanent link">&para;</a></h2>
 <p>Yes adds a command-line interface built with <a href="https://cyclopts.readthedocs.io/">cyclopts</a>:
 <code>cyclopts</code> as a runtime dependency, <code>src/&lt;import name&gt;/cli.py</code> with a sample <code>hello</code> command,

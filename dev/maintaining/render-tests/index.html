@@ -1847,6 +1847,10 @@ lists combinations the questions' validators must reject.</p>
 <td><code>free_threading_support</code> writes its level's Free Threading classifier into <code>pyproject.toml</code>, None writes none, and rewriting the version classifiers keeps it</td>
 </tr>
 <tr>
+<td><code>test_api_docs</code></td>
+<td>A project with <code>api_docs</code> gets <code>docs/reference/api.md</code>, listed in the nav, with mkdocstrings configured to read <code>src/</code> and mkdocstrings-python in Zensical's mise tool; one without gets none of it</td>
+</tr>
+<tr>
 <td><code>test_cli_layout</code></td>
 <td>A project that answers yes to <code>cli</code> gets cyclopts, a command named for the package's normalized name, <code>__main__.py</code>, and <code>tests/test_cli.py</code>; one that answers no has no runtime dependencies or command</td>
 </tr>
@@ -1860,7 +1864,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_starter_project_passes_its_checks</code></td>
-<td>The starter package locks with uv, passes its tests through the <code>test</code> task (writing <code>coverage.xml</code> with branch coverage) and ty, its command and <code>python -m</code> run, <code>check_dist.py</code> builds a wheel that passes the tests and runs the command, the tests pass at the lowest dependency versions, with cyclopts at its <code>5.0.0</code> floor, without changing <code>uv.lock</code>, its <code>uv.lock</code> matches Knope's regex, <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API, and its tests pass on each free-threaded build from 3.14 up with the GIL off; needs network access to PyPI, endoflife.date, and uv's Python downloads</td>
+<td>The starter package locks with uv, passes its tests through the <code>test</code> task (writing <code>coverage.xml</code> with branch coverage) and ty, its command and <code>python -m</code> run, <code>check_dist.py</code> builds a wheel that passes the tests and runs the command, the tests pass at the lowest dependency versions, with cyclopts at its <code>5.0.0</code> floor, without changing <code>uv.lock</code>, its docs build documents the package on the API reference page, its <code>uv.lock</code> matches Knope's regex, <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API, and its tests pass on each free-threaded build from 3.14 up with the GIL off; needs network access to PyPI, endoflife.date, and uv's Python downloads</td>
 </tr>
 </tbody>
 </table>
