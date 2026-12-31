@@ -41,8 +41,12 @@ ANSWER_MATRIX = [
         "id": "github-standard-private-none-docs-site-stable",
         **COMMON,
         # The only entry with a package name of its own; the rest use repo_name's
-        # default. Its capitals and runs of separators normalize in the import name.
-        "package_name": "Render_Test..Pkg",
+        # default. Its capitals and runs of separators normalize in the import name,
+        # whose 69 characters, the most package_name allows, wrap both of the starter
+        # tests' imports.
+        "package_name": (
+            "Render_Test..Pkg_with-a.name-long-enough-to-wrap-every-starter-imports"
+        ),
         # The only entry with a CLI, so the end-to-end test runs its command, and its
         # lowest-dependency test has a dependency to lower.
         "cli": True,
@@ -323,6 +327,19 @@ INVALID_ANSWER_MATRIX = [
         "zensical_target": "GitHub Pages",
         "lifecycle": "Pre-Alpha",
         "expected_error": "Package names must start with a letter",
+    },
+    {
+        # One character past the longest import name the starter code's imports fit.
+        "id": "package-name-too-long-rejected",
+        **COMMON,
+        "package_name": "a" * 70,
+        "developer_platform": "GitHub",
+        "github_username": "octocat",
+        "project_visibility": "Public",
+        "license": "MIT",
+        "zensical_target": "GitHub Pages",
+        "lifecycle": "Pre-Alpha",
+        "expected_error": "The import name can be at most 69 characters",
     },
 ]
 

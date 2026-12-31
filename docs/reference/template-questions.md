@@ -228,7 +228,8 @@ The package's distribution name: what `pip install` and PyPI call it. It default
 also the package's directory under `src/`, lowercases it and replaces each such run with `_`,
 so `My.Package` imports as `my_package`. Copier asks it only for a Standard project, since a
 Template project ships no package of its own. It rejects a name that starts with a digit,
-whose import name wouldn't be a valid Python identifier.
+whose import name wouldn't be a valid Python identifier, and one whose import name is longer
+than 69 characters, which would push the starter code's imports past Ruff's 88-character lines.
 
 ## `free_threading_support`: None / 1 - Unstable / 2 - Beta / 3 - Stable / 4 - Resilient
 
