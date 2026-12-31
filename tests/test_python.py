@@ -342,6 +342,24 @@ def test_monthly_maintenance_updates_python_versions(rendered, answers):
 
 
 @pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_monthly_maintenance_audits_dependencies(rendered, answers):
+    """The Repo Health Check audits uv.lock's packages, even after a failed check."""
+    audit = "mise x -- uv audit --locked --preview-features audit-command"
+    if answers["developer_platform"] == "GitHub":
+        path = rendered / ".github" / "workflows" / "maint-auto-monthlymaintenance.yml"
+        steps = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"][
+            "repo-health-check"
+        ]["steps"]
+        step = next(s for s in steps if s.get("run") == audit)
+        assert step["if"] == "${{ !cancelled() }}"  # noqa: S101
+    else:
+        path = rendered / ".azurepipelines" / "maint-auto-monthlymaintenance.yml"
+        text = path.read_text(encoding="utf-8")
+        job = text[text.index("- job: repo_health_check") :]
+        assert f"- bash: {audit}" in job  # noqa: S101
+
+
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
 def test_knope_versions_the_package(rendered, answers):
     """A release bumps pyproject.toml and the project's own entry in uv.lock."""
     if not (rendered / "knope.toml").is_file():

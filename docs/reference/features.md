@@ -67,7 +67,7 @@ A Standard project is a Python package, named by [`package_name`](template-quest
   Azure DevOps
 - `mise run renovate-lookup`, a local Renovate dry run that shows which dependencies it detects before you push
 - Locked tool installs: `mise.lock` records each mise tool's download and checksum, CI installs with `--locked`, and each Renovate PR is relocked before it's validated (by a workflow on GitHub, by Renovate's own run on Azure DevOps)
-- A monthly repo health check that link-checks the whole repo and checks each pinned tool version against [OSV.dev](https://osv.dev/) with `mise audit`
+- A monthly repo health check that link-checks the whole repo and checks each pinned tool version against [OSV.dev](https://osv.dev/) with `mise audit`, plus, in a Standard project, each package `uv.lock` pins with `uv audit`
 - On GitHub, each scheduled workflow re-enables itself on each scheduled run, so GitHub doesn't disable it after 60 days without repo activity
 - Notifications via [apprise-go](https://github.com/unraid/apprise-go), a Go port of [Apprise](https://github.com/caronc/apprise) (Slack, Teams, email, and many more) when a template update is available (with `template_update_alerts`), plus on Azure DevOps when Renovate opens PRs and when a docs PR merges or needs attention; `mise run provision-secrets` sets the secrets these need (see [Secrets and Tokens](token-permissions.md))
 
