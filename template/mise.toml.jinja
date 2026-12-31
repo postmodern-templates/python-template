@@ -134,7 +134,13 @@ run = "gh-infra apply .github/settings.yml"
 {%- if is_standard %}
 
 [tasks.test]
+{%- if code_coverage %}
+# Measures coverage, per pyproject.toml's [tool.coverage], and writes the Cobertura
+# coverage.xml that CI publishes.
+run = "uv run --locked pytest --cov --cov-report=xml --cov-report=term"
+{%- else %}
 run = "uv run --locked pytest"
+{%- endif %}
 
 [tasks.test-all]
 # Runs the tests on every Python version pyproject.toml's classifiers list, as PR

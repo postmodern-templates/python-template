@@ -95,6 +95,12 @@ jobs:
       - name: Run Tests
         shell: bash
         run: mise run test
+{%- if code_coverage %}
+      - name: Summarize Coverage
+        if: {% raw %}${{ !cancelled() && hashFiles('.coverage') != '' }}{% endraw %}
+        shell: bash
+        run: mise x -- uv run --locked coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+{%- endif %}
 {%- endif %}
 {%- if is_template %}
       - name: Run Template Render Tests

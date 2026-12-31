@@ -8,6 +8,7 @@ python_versions.py tests use fixed endoflife.date data instead.
 import importlib.util
 import json
 import re
+import shlex
 import shutil
 import sys
 import tomllib
@@ -75,7 +76,8 @@ def test_ci_tests_every_maintained_python(rendered, answers):
     """PR Validation tests each Python pyproject.toml's classifiers list, in a matrix.
 
     No version is pinned in CI, and listing them needs no network. On GitHub, branch
-    protection requires the job that gathers the matrix's results.
+    protection requires the job that gathers the matrix's results, and with code
+    coverage the job summary shows the coverage report.
     """
     listing = "python scripts/python_versions.py --exclude-running --format "
     if answers["developer_platform"] == "GitHub":
@@ -92,6 +94,9 @@ def test_ci_tests_every_maintained_python(rendered, answers):
         )
         rules = yaml.safe_dump(settings)
         assert "context: python-tests-passed" in rules  # noqa: S101
+        summary = 'coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"'
+        runs = "\n".join(s.get("run", "") for s in jobs["tests"]["steps"])
+        assert (summary in runs) == bool(answers.get("code_coverage")), runs  # noqa: S101
     else:
         ci_path = rendered / ".azurepipelines" / "test-auto-prvalidation.yml"
         ci = yaml.safe_load(ci_path.read_text(encoding="utf-8"))
@@ -517,9 +522,13 @@ def test_starter_project_passes_its_checks(
     shutil.copytree(rendered, project)
     uv = shutil.which("uv")
     assert uv, "uv isn't on PATH; run the suite through `mise x --`."  # noqa: S101
+    # The test task's own command, which measures coverage.
+    mise = tomllib.loads((project / "mise.toml").read_text(encoding="utf-8"))
+    test_task = shlex.split(mise["tasks"]["test"]["run"])
+    assert test_task[:3] == ["uv", "run", "--locked"]  # noqa: S101
     for command in (
         [uv, "lock"],
-        [uv, "run", "--locked", "pytest"],
+        [uv, *test_task[1:]],
         [uv, "run", "--locked", "ty", "check"],
     ):
         result = _run(command, cwd=project)
@@ -527,6 +536,9 @@ def test_starter_project_passes_its_checks(
             f"{' '.join(command[1:])} failed:\n{result.stdout}\n{result.stderr}"
         )
     assert (project / "coverage.xml").is_file()  # noqa: S101
+    report = _run([uv, "run", "--locked", "coverage", "report"], cwd=project)
+    assert report.returncode == 0, report.stdout + report.stderr  # noqa: S101
+    assert "Branch" in report.stdout, report.stdout  # noqa: S101
     package, module = _names(answers)
     command = re.sub(r"[-_.]+", "-", package.lower())
     for cli in ([command], ["python", "-m", module]):

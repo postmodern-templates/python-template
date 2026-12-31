@@ -63,7 +63,7 @@ Run any of these with `mise run <task>`.
 {%- endif %}
 | `renovate-lookup` | Runs Renovate locally in dry-run mode to show what it detects, without pushing anything; see [Adding a Dependency or Tool](#adding-a-dependency-or-tool) |
 {%- if is_standard %}
-| `test` | Runs the tests with pytest, in uv's `.venv`; arguments pass through to pytest, as in `mise run test -k version` |
+| `test` | Runs the tests with pytest, in uv's `.venv`{% if code_coverage %}, measuring branch coverage into `coverage.xml`{% endif %}; arguments pass through to pytest, as in `mise run test -k version` |
 | `test-all` | Runs the tests on each Python version `pyproject.toml`'s classifiers list, as PR Validation does, downloading each through uv |
 | `test-dist` | Builds the sdist and wheel into `dist/`, then runs the tests against the installed wheel and each command it installs with `--help`{% if is_template %}; the publish workflows run it before they upload{% elif publish_to_pypi %}, as the publish workflows do before they upload{% endif %} |
 | `type-check` | Type-checks `src/` and `tests/` with ty |

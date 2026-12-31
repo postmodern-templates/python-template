@@ -60,20 +60,24 @@ dev = [
 [build-system]
 requires = ["uv_build==0.14.0"]
 build-backend = "uv_build"
+{%- if code_coverage %}
+
+[tool.coverage.report]
+exclude_also = ["if TYPE_CHECKING:"]
+show_missing = true
+skip_covered = true
+
+[tool.coverage.run]
+# Measures each branch of an if or a loop, not just each line; on Python 3.14 and newer,
+# coverage.py's sys.monitoring core keeps that cheap.
+branch = true
+source_pkgs = ["{{ package_import_name }}"]
+{%- endif %}
 
 [tool.pytest]
-# -ra summarizes every test that didn't pass.
-{%- if code_coverage %} The --cov options write the Cobertura coverage.xml that CI
-# publishes.
-addopts = [
-  "-ra",
-  "--cov={{ package_import_name }}",
-  "--cov-report=xml",
-  "--cov-report=term",
-]
-{%- else %}
+# -ra summarizes every test that didn't pass.{% if code_coverage %} Coverage runs from
+# `mise run test`, not here, so a debugger or a single test runs without it.{% endif %}
 addopts = ["-ra"]
-{%- endif %}
 cache_dir = ".cache/pytest"
 # A warning fails its test, so a deprecation surfaces when it first appears, not when the
 # API is removed. To allow one you can't fix yet, add an entry after "error", since the
