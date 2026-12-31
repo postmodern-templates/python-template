@@ -1,7 +1,23 @@
+{#- Ruff's formatter wraps an import past 88 characters, so a long package name
+    gets the wrapped form. #}
+{%- set version_import = "from " ~ package_import_name ~ " import __version__" -%}
+{%- set app_import = "from " ~ package_import_name ~ ".cli import app" -%}
 """Checks the command-line interface."""
 
-from {{ package_import_name }} import __version__
-from {{ package_import_name }}.cli import app
+{% if version_import | length > 88 -%}
+from {{ package_import_name }} import (
+    __version__,
+)
+{%- else -%}
+{{ version_import }}
+{%- endif %}
+{% if app_import | length > 88 -%}
+from {{ package_import_name }}.cli import (
+    app,
+)
+{%- else -%}
+{{ app_import }}
+{%- endif %}
 
 
 def test_hello(capsys):

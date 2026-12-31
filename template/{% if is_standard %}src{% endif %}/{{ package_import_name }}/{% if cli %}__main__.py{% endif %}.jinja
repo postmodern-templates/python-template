@@ -1,6 +1,6 @@
-"""Runs the command-line interface as `python -m {{ package_import_name }}`."""
+"""Runs the command-line interface under `python -m`."""
 
-from {{ package_import_name }}.cli import app
+from .cli import app
 
 if __name__ == "__main__":
     app()

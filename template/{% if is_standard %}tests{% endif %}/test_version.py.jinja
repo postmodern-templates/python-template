@@ -1,13 +1,22 @@
+{#- Ruff's formatter wraps an import past 88 characters, so a long package name
+    gets the wrapped form. #}
+{%- set version_import = "from " ~ package_import_name ~ " import __version__" -%}
 """Checks the installed package's metadata."""
 
 import tomllib
 from pathlib import Path
 
-import {{ package_import_name }}
+{% if version_import | length > 88 -%}
+from {{ package_import_name }} import (
+    __version__,
+)
+{%- else -%}
+{{ version_import }}
+{%- endif %}
 
 
 def test_version_matches_pyproject():
     """__version__ reports the version pyproject.toml declares."""
     pyproject = Path(__file__).parents[1] / "pyproject.toml"
     project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
-    assert {{ package_import_name }}.__version__ == project["version"]
+    assert __version__ == project["version"]

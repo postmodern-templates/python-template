@@ -2,4 +2,6 @@
 
 from importlib.metadata import version
 
-__version__ = version("{{ package_name }}")
+# The package's import name finds its installed distribution: package metadata lookups
+# normalize names the same way.
+__version__ = version(__name__)

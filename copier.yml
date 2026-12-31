@@ -679,6 +679,8 @@ package_name:
       Package names may only contain letters, digits, '.', '_', and '-', and must start and end with a letter or digit.
     {%- elif package_name[0] in '0123456789' -%}
       Package names must start with a letter, so the import name is a valid Python identifier.
+    {%- elif (package_name | lower | regex_replace('[-_.]+', '_') | length) > 69 -%}
+      The import name can be at most 69 characters, so the starter code's imports fit Ruff's 88-character lines; choose a shorter package name.
     {%- endif -%}
 
 # The name `import` uses, and the package's directory under src/.

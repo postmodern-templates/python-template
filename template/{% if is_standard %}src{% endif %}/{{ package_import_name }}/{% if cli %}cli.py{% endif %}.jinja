@@ -2,7 +2,7 @@
 
 from cyclopts import App
 
-from {{ package_import_name }} import __version__
+from . import __version__
 
 app = App(
     name="{{ package_name | lower | regex_replace('[-_.]+', '-') }}",
