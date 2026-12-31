@@ -1780,7 +1780,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_ci_tests_every_maintained_python</code></td>
-<td>PR Validation tests each Python version <code>pyproject.toml</code>'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires <code>python-tests-passed</code>, which gathers the matrix's results, and with <code>code_coverage</code> the job summary shows the coverage report; a job tests the direct dependencies' lowest allowed versions, and its failure fails the build (on GitHub, through <code>python-tests-passed</code>)</td>
+<td>PR Validation tests each Python version <code>pyproject.toml</code>'s classifiers list, in a matrix, offline and with no version pinned; on GitHub, branch protection requires <code>python-tests-passed</code>, which gathers the matrix's results, and with <code>code_coverage</code> the job summary shows the coverage report; a job tests the direct dependencies' lowest allowed versions, and its failure fails the build (on GitHub, through <code>python-tests-passed</code>); a job tests each free-threaded build with the GIL off when <code>pyproject.toml</code> has a Free Threading classifier, and <code>python-tests-passed</code> (or, on Azure DevOps, the test step) fails on its failures only from <code>3 - Stable</code> up</td>
 </tr>
 <tr>
 <td><code>test_python_versions_maintained</code></td>
@@ -1793,6 +1793,14 @@ lists combinations the questions' validators must reject.</p>
 <tr>
 <td><code>test_python_versions_ci_output</code></td>
 <td><code>python_versions.py</code> writes GitHub's JSON list output and Azure Pipelines' matrix variable</td>
+</tr>
+<tr>
+<td><code>test_python_versions_free_threading_level</code></td>
+<td><code>python_versions.py</code> reads each Free Threading classifier's level from its number, and 0 from no classifier or the bare parent one</td>
+</tr>
+<tr>
+<td><code>test_python_versions_free_threaded</code></td>
+<td><code>python_versions.py</code> reads the Free Threading classifier's level, names the free-threaded build of each version from 3.14 up, and writes GitHub's <code>free_threaded</code> and <code>free_threaded_required</code> outputs and Azure Pipelines' matrix with <code>FREE_THREADING_REQUIRED</code>, listing none without the classifier</td>
 </tr>
 <tr>
 <td><code>test_python_versions_lowest_direct</code></td>
@@ -1835,6 +1843,10 @@ lists combinations the questions' validators must reject.</p>
 <td>A GitHub project's <code>pyproject.toml</code> lists its changelog, docs, issues, and source under PEP 753's well-known labels, with its GitHub Pages site as the homepage; an Azure DevOps project lists none</td>
 </tr>
 <tr>
+<td><code>test_free_threading_classifier</code></td>
+<td><code>free_threading_support</code> writes its level's Free Threading classifier into <code>pyproject.toml</code>, None writes none, and rewriting the version classifiers keeps it</td>
+</tr>
+<tr>
 <td><code>test_cli_layout</code></td>
 <td>A project that answers yes to <code>cli</code> gets cyclopts, a command named for the package's normalized name, <code>__main__.py</code>, and <code>tests/test_cli.py</code>; one that answers no has no runtime dependencies or command</td>
 </tr>
@@ -1848,7 +1860,7 @@ lists combinations the questions' validators must reject.</p>
 </tr>
 <tr>
 <td><code>test_starter_project_passes_its_checks</code></td>
-<td>The starter package locks with uv, passes its tests through the <code>test</code> task (writing <code>coverage.xml</code> with branch coverage) and ty, its command and <code>python -m</code> run, <code>check_dist.py</code> builds a wheel that passes the tests and runs the command, the tests pass at the lowest dependency versions, with cyclopts at its <code>5.0.0</code> floor, without changing <code>uv.lock</code>, its <code>uv.lock</code> matches Knope's regex, and <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API; needs network access to PyPI and endoflife.date</td>
+<td>The starter package locks with uv, passes its tests through the <code>test</code> task (writing <code>coverage.xml</code> with branch coverage) and ty, its command and <code>python -m</code> run, <code>check_dist.py</code> builds a wheel that passes the tests and runs the command, the tests pass at the lowest dependency versions, with cyclopts at its <code>5.0.0</code> floor, without changing <code>uv.lock</code>, its <code>uv.lock</code> matches Knope's regex, <code>python_versions.py --update</code> leaves tombi-clean classifiers from the live API, and its tests pass on each free-threaded build from 3.14 up with the GIL off; needs network access to PyPI, endoflife.date, and uv's Python downloads</td>
 </tr>
 </tbody>
 </table>
