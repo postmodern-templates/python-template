@@ -1045,6 +1045,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#azure-devops" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1434,6 +1445,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#azure-devops" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1709,6 +1731,52 @@ prek hooks, so they reach the server-side check they test.</p>
 <tr>
 <td>After you update Repo B: the update commit is on <code>main</code>, no conflict markers remain, <code>.github/settings.yml</code> is applied, and PR Validation passes on a new PR</td>
 <td><code>check_post_update()</code>, <code>report_settings_checks()</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="python">Python<a class="headerlink" href="#python" title="Permanent link">&para;</a></h2>
+<p>In <code>scripts/integration_test_python.py</code>. Each run creates one Standard repo on GitHub, a copy at
+<code>HEAD</code> with <code>zensical_target: GitHub Pages</code>, a CLI, <code>free_threading_support: 2 - Beta</code>, and an API
+reference page, that doesn't publish to PyPI.</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Function</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>After a merge under <code>src/</code>, each of PR Validation's Python jobs passes: the version list, a test job per listed version but mise's, a free-threaded job per listed version from 3.14 up, the lowest-dependency job, and <code>python-tests-passed</code>; and branch protection requires <code>python-tests-passed</code></td>
+<td><code>check_python_jobs()</code></td>
+</tr>
+<tr>
+<td>A test that fails only at cyclopts' 5.0.0 floor fails <code>lowest-dependencies</code> and <code>python-tests-passed</code>, and branch protection blocks the PR</td>
+<td><code>check_lowest_dependencies_block()</code></td>
+</tr>
+<tr>
+<td>A test that fails only on a free-threaded build fails each free-threaded job; at <code>2 - Beta</code> <code>python-tests-passed</code> passes and the PR can merge, and at <code>3 - Stable</code> it fails and branch protection blocks the PR</td>
+<td><code>check_free_threaded_levels()</code></td>
+</tr>
+<tr>
+<td>With the newest Python's classifier dropped, Python Versions Update succeeds and opens <code>feat: support Python &lt;version&gt;</code>, PR Validation passes on it, and merging it lists that version again</td>
+<td><code>check_python_versions_update()</code></td>
+</tr>
+<tr>
+<td>Repo Health Check's Python dependency audit passes</td>
+<td><code>check_python_audit()</code></td>
+</tr>
+<tr>
+<td>The release flow, as for Repo A</td>
+<td><code>check_release_flow()</code></td>
+</tr>
+<tr>
+<td>At the new release's tag, <code>pyproject.toml</code>'s version and <code>uv.lock</code>'s version of the package match the tag</td>
+<td><code>check_release_version()</code></td>
+</tr>
+<tr>
+<td>The published <code>latest</code> docs' API reference page documents the package</td>
+<td><code>check_api_docs()</code></td>
 </tr>
 </tbody>
 </table>

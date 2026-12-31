@@ -986,6 +986,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python Repo
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cleaning-up" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1467,6 +1478,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#python-repo" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Python Repo
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#cleaning-up" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1702,15 +1724,39 @@ update.</p>
 <a href="../automated-checks/#github">Automated Checks</a> for what it checks.</p>
 </li>
 </ul>
+<h2 id="python-repo">Python Repo<a class="headerlink" href="#python-repo" title="Permanent link">&para;</a></h2>
+<p>A Standard copy at <code>HEAD</code>, with <code>zensical_target: GitHub Pages</code>, a CLI,
+<code>free_threading_support: 2 - Beta</code>, and an API reference page. Repos A and B are Template
+projects, which don't render the Python package, so this one has its own run. It doesn't publish
+to PyPI; see <a href="../automated-checks/#python">Automated Checks</a> for what it checks.</p>
+<ul class="task-list">
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Start the run:</p>
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-python
+</span></code></pre></div>
+<p>To create the repo under another user or organization you can create repos in, add
+<code>--owner &lt;user-or-org&gt;</code>.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> When it finishes, its summary says "all checks passed". If a check failed, see
+  <a href="../#when-a-check-fails">When a Check Fails</a>.</p>
+</li>
+</ul>
 <h2 id="cleaning-up">Cleaning Up<a class="headerlink" href="#cleaning-up" title="Permanent link">&para;</a></h2>
 <ul class="task-list">
 <li class="task-list-item">
 <p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete the test repos, and confirm when it asks:</p>
-<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-gh
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-cleanup-gh
 </span></code></pre></div>
 <p>It deletes every integration-test repo under this repo's owner, and their local clones,
 including any left by a run that stopped partway. If the run used <code>--owner</code>, add the same
 <code>--owner &lt;user-or-org&gt;</code> here.</p>
+</li>
+<li class="task-list-item">
+<p><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Delete the Python repo, and confirm when it asks:</p>
+<div class="language-sh highlight"><span class="filename">In this template&#x27;s clone</span><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mise<span class="w"> </span>run<span class="w"> </span>integration-test-python-cleanup
+</span></code></pre></div>
+<p>If the run used <code>--owner</code>, add the same <code>--owner &lt;user-or-org&gt;</code> here.</p>
 </li>
 </ul>
 
