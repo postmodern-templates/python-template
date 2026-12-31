@@ -54,12 +54,16 @@ def _names(answers: dict) -> tuple[str, str]:
 def test_package_layout(rendered, answers):
     """pyproject.toml names the package, and src/ holds it under its import name.
 
-    uv also waits 7 days for a release, as Renovate does, and pytest runs in strict
-    mode with warnings as errors.
+    uv also waits 7 days for a release, as Renovate does, pytest runs in strict mode
+    with warnings as errors, and on GitHub it annotates each failure on the PR's diff.
     """
     package, module = _names(answers)
     project = tomllib.loads((rendered / "pyproject.toml").read_text("utf-8"))
     assert project["tool"]["uv"]["exclude-newer"] == "7 days"  # noqa: S101
+    dev = project["dependency-groups"]["dev"]
+    annotations = "pytest-github-actions-annotate-failures==0.4.3"
+    github = answers["developer_platform"] == "GitHub"
+    assert (annotations in dev) == github  # noqa: S101
     pytest_config = project["tool"]["pytest"]
     assert pytest_config["strict"] is True  # noqa: S101
     assert pytest_config["filterwarnings"] == ["error"]  # noqa: S101

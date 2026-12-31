@@ -49,10 +49,17 @@ Source = "{{ repo_url }}"
 {%- endif %}
 
 [dependency-groups]
+{%- if using_github %}
+# pytest-github-actions-annotate-failures marks each failing test on the PR's diff in
+# GitHub Actions, and does nothing elsewhere.
+{%- endif %}
 dev = [
   "pytest==9.2.0",
 {%- if code_coverage %}
   "pytest-cov==7.1.0",
+{%- endif %}
+{%- if using_github %}
+  "pytest-github-actions-annotate-failures==0.4.3",
 {%- endif %}
   "ty==1.5.0",
 ]
