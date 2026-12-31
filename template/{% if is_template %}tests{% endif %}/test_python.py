@@ -733,6 +733,38 @@ def test_project_urls(rendered, answers):
     assert urls == expected  # noqa: S101
 
 
+@pytest.mark.parametrize(
+    "answers",
+    rendered_params(lambda a: _is_standard(a) and a.get("zensical_target") != "None"),
+)
+def test_api_docs(rendered, answers):
+    """An API reference page renders the package's docstrings through mkdocstrings.
+
+    mkdocstrings-python joins Zensical's mise tool, which loads it as a plugin, and
+    reads src/ without installing the package.
+    """
+    _, module = _names(answers)
+    page = rendered / "docs" / "reference" / "api.md"
+    zensical = tomllib.loads((rendered / "zensical.toml").read_text(encoding="utf-8"))
+    mise = tomllib.loads((rendered / "mise.toml").read_text(encoding="utf-8"))
+    tool = mise["tools"]["pipx:zensical"]
+    plugins = zensical["project"]["plugins"]
+    reference = next(
+        e["Reference"] for e in zensical["project"]["nav"] if "Reference" in e
+    )
+    if not answers.get("api_docs"):
+        assert not page.exists()  # noqa: S101
+        assert "mkdocstrings" not in plugins  # noqa: S101
+        assert "with" not in tool  # noqa: S101
+        return
+    assert f"::: {module}" in page.read_text(encoding="utf-8")  # noqa: S101
+    assert {"API Reference": "reference/api.md"} in reference  # noqa: S101
+    handler = plugins["mkdocstrings"]["handlers"]["python"]
+    assert handler["paths"] == ["src"]  # noqa: S101
+    assert handler["options"]["docstring_style"] == "google"  # noqa: S101
+    assert any(w.startswith("mkdocstrings-python==") for w in tool["with"])  # noqa: S101
+
+
 STARTER_ENTRY = "github-standard-private-none-docs-site-stable"
 
 
@@ -745,9 +777,10 @@ def test_starter_project_passes_its_checks(
     Its uv.lock also has to match Knope's regex, its command has to run, its built
     wheel has to pass the tests and run the command too, and its tests have to pass at
     the lowest dependency versions without changing uv.lock, and on each
-    free-threaded build. This entry has a package name of its own, code coverage, a
-    CLI, and free-threading support, so the lock, the import name, the coverage
-    options, the installed command, and the free-threaded tests all get exercised.
+    free-threaded build; its docs build has to document the package. This entry has a
+    package name of its own, code coverage, a CLI, free-threading support, and an API
+    reference page, so the lock, the import name, the coverage options, the installed
+    command, the free-threaded tests, and mkdocstrings all get exercised.
     """
     # This suite's own pytest options would reach the project's pytest, and the
     # project's mise.toml has uv run its Python on mise's pin.
@@ -807,6 +840,26 @@ def test_starter_project_passes_its_checks(
     )
     assert floor.returncode == 0, floor.stdout + floor.stderr  # noqa: S101
     assert floor.stdout.strip() == "5.0.0", floor.stdout  # noqa: S101
+
+    # The docs build, with Zensical and mkdocstrings-python at mise.toml's pins, renders
+    # the package's docstring on its API reference page.
+    zensical = mise["tools"]["pipx:zensical"]
+    build = _run(
+        [
+            uv,
+            *("tool", "run", "--from", f"zensical=={zensical['version']}"),
+            *(arg for package in zensical["with"] for arg in ("--with", package)),
+            *("zensical", "build"),
+        ],
+        cwd=project,
+    )
+    assert build.returncode == 0, build.stdout + build.stderr  # noqa: S101
+    # The site's page URLs depend on its plugins (offline writes api.html), so match
+    # either layout.
+    pages = list((project / "docs-site" / "reference").glob("api*/**/*.html"))
+    pages += list((project / "docs-site" / "reference").glob("api.html"))
+    api = "".join(p.read_text(encoding="utf-8") for p in pages)
+    assert f'id="{module}"' in api, "the API page doesn't document the package"  # noqa: S101
 
     script = [sys.executable, "scripts/python_versions.py"]
     updated = _run([*script, "--update"], cwd=project)

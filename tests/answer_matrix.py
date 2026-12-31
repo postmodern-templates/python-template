@@ -49,6 +49,8 @@ ANSWER_MATRIX = [
         # The GitHub entry whose free-threaded failures block a merge, which the
         # end-to-end test lists and runs.
         "free_threading_support": "3 - Stable",
+        # The only entry with an API reference page, which the end-to-end test builds.
+        "api_docs": True,
         "developer_platform": "GitHub",
         "github_username": "octocat",
         "project_type": "Standard",

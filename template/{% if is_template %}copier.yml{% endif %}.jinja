@@ -872,6 +872,13 @@ free_threading_support:
   default: None
   when: "{{ project_type | default('Standard') == 'Standard' }}"
 
+api_docs:
+  type: bool
+  help: |-
+    Add an API reference page to the docs, generated from the package's docstrings by mkdocstrings?
+  default: false
+  when: "{{ project_type | default('Standard') == 'Standard' and zensical_target | default('None') != 'None' }}"
+
 cli:
   type: bool
   help: |-

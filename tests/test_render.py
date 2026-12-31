@@ -142,10 +142,33 @@ def _check_rumdl(root: Path) -> list[str]:
     return []
 
 
+def _zensical_build_command(root: Path) -> list[str]:
+    """Build with the render's own Zensical tool when it adds plugin packages.
+
+    A Standard project with an API reference page puts mkdocstrings-python in the
+    pipx:zensical tool's `with` list, which this suite's own Zensical lacks.
+
+    Returns:
+        `zensical build`, run through `uv tool run` with those packages when needed.
+
+    """
+    tool = tomllib.loads((root / "mise.toml").read_text(encoding="utf-8"))
+    tool = tool.get("tools", {}).get("pipx:zensical", {})
+    extras = tool.get("with", []) if isinstance(tool, dict) else []
+    if not extras:
+        return ["zensical", "build"]
+    return [
+        shutil.which("uv") or "uv",
+        *("tool", "run", "--from", f"zensical=={tool['version']}"),
+        *(arg for package in extras for arg in ("--with", package)),
+        *("zensical", "build"),
+    ]
+
+
 def _check_zensical_build(root: Path) -> list[str]:
     if not (root / "zensical.toml").is_file():
         return []
-    result = _run(["zensical", "build"], cwd=root)
+    result = _run(_zensical_build_command(root), cwd=root)
     output = (
         result.stdout + result.stderr
     )  # zensical prints "No issues found" to stderr
