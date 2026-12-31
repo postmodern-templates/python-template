@@ -1819,6 +1819,10 @@ lists combinations the questions' validators must reject.</p>
 <td>Monthly Maintenance's Python Versions Update job opens a PR for a change to the supported versions, and on Azure DevOps notifies <code>APPRISE_URL</code>; a manual run can pick it alone</td>
 </tr>
 <tr>
+<td><code>test_monthly_maintenance_audits_dependencies</code></td>
+<td>Monthly Maintenance's Repo Health Check runs <code>uv audit</code> on <code>uv.lock</code>'s packages, even when an earlier check in the job fails</td>
+</tr>
+<tr>
 <td><code>test_knope_versions_the_package</code></td>
 <td>A release bumps <code>pyproject.toml</code> and the project's own entry in <code>uv.lock</code>, by its normalized name</td>
 </tr>
