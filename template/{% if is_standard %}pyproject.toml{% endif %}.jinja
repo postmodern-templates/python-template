@@ -25,7 +25,7 @@ classifiers = [
   "Programming Language :: Python :: 3.15",
 ]
 {%- if cli %}
-dependencies = ["cyclopts>=5.10"]
+dependencies = ["cyclopts>=5"]
 
 # The command `pip install` puts on PATH.
 [project.scripts]
@@ -58,3 +58,12 @@ testpaths = ["tests"]
 [tool.ty.src]
 # scripts/ holds the parent template's tooling, which it checks itself.
 include = ["src", "tests"]
+
+[tool.uv]
+# Resolves only releases at least 7 days old, the same wait Renovate applies, so a
+# malicious release is usually caught and pulled before `uv add` or `uv lock` picks it up.
+# uv.lock records the window, not a date, so it doesn't go stale. To take a newer release,
+# such as a vulnerability fix, add `exclude-newer-package = { <package> = "<today>" }`.
+exclude-newer = "7 days"
+# The first uv that reads a relative exclude-newer.
+required-version = ">=0.9.17"

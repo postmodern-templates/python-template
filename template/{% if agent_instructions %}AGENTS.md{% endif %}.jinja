@@ -137,10 +137,12 @@ uv manages the package's environment and dependencies. Run the tests with `mise 
 the type checker with `mise run type-check`; both run in `.venv` through `uv run --locked`.
 Add a dependency with `uv add`, never by editing `pyproject.toml` alone, and commit `uv.lock`
 with it: CI installs with `--locked`, which fails on a stale lockfile. Pin a development
-dependency exactly (`uv add --dev <package>==<version>`); give a runtime one a range. PR
-Validation tests on each Python version that `pyproject.toml`'s classifiers list (`Programming
-Language :: Python :: 3.X`), as `mise run test-all` does locally, so code must run on the
-oldest of them. Monthly Maintenance's PR keeps those classifiers to the versions python.org
+dependency exactly (`uv add --dev <package>==<version>`); give a runtime one a range, whose
+lower bound is the oldest version the code works with. `[tool.uv]`'s `exclude-newer` hides
+releases younger than 7 days, so a release that new needs an `exclude-newer-package`
+exemption; never remove the setting. PR Validation tests on each Python version that
+`pyproject.toml`'s classifiers list (`Programming Language :: Python :: 3.X`), as
+`mise run test-all` does locally, so code must run on the oldest of them. Monthly Maintenance's PR keeps those classifiers to the versions python.org
 maintains, and `requires-python`'s lower bound at the oldest; don't edit either by hand.
 {%- if cli %}
 

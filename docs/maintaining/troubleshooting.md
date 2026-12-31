@@ -43,6 +43,19 @@ doesn't, Renovate can't see it; see
 [Adding a Dependency or Tool](development.md#adding-a-dependency-or-tool). If it does, on GitHub check
 that the Renovate app has access to this repo.
 
+**uv can't find a version that was just released.** A Standard project's
+`exclude-newer = "7 days"` hides every release younger than 7 days, so `uv add` and `uv lock`
+fail with `filtered by exclude-newer` and name the release they skipped. Renovate raises a
+vulnerability fix without waiting, so its `uv.lock` update fails the same way. To take that
+release, exempt its package in `pyproject.toml`'s `[tool.uv]` table, with today's date
+(`YYYY-MM-DD`), which admits every release uploaded before it:
+
+```toml
+exclude-newer-package = { <package> = "<today's date>" }
+```
+
+Then run `uv lock`, and remove the exemption once the release is 7 days old.
+
 **CI fails with `<tool>@<version> is not in the lockfile`.** A pin in `mise.toml` or
 `mise.ci.toml` changed without its lockfile, and CI installs with `--locked`. Run
 `mise run lock`, then commit `mise.lock`, `mise.ci.lock`, and `.mise/locks/`.

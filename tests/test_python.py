@@ -51,9 +51,13 @@ def _names(answers: dict) -> tuple[str, str]:
 
 @pytest.mark.parametrize("answers", rendered_params(_is_standard))
 def test_package_layout(rendered, answers):
-    """pyproject.toml names the package, and src/ holds it under its import name."""
+    """pyproject.toml names the package, and src/ holds it under its import name.
+
+    uv also waits 7 days for a release, as Renovate does.
+    """
     package, module = _names(answers)
     project = tomllib.loads((rendered / "pyproject.toml").read_text("utf-8"))
+    assert project["tool"]["uv"]["exclude-newer"] == "7 days"  # noqa: S101
     # S101: `assert` is the normal, expected way to fail a pytest test.
     assert project["project"]["name"] == package  # noqa: S101
     assert project["project"]["version"] == "0.0.0"  # noqa: S101
