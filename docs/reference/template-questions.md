@@ -230,6 +230,15 @@ so `My.Package` imports as `my_package`. Copier asks it only for a Standard proj
 Template project ships no package of its own. It rejects a name that starts with a digit,
 whose import name wouldn't be a valid Python identifier.
 
+## `cli`: Yes / No
+
+Yes adds a command-line interface built with [cyclopts](https://cyclopts.readthedocs.io/):
+`cyclopts` as a runtime dependency, `src/<import name>/cli.py` with a sample `hello` command,
+`__main__.py` for `python -m`, and `tests/test_cli.py`. `pyproject.toml` installs it as a
+command named for the package, lowercased, with each run of `-`, `_`, and `.` replaced by `-`.
+Copier asks it only for a Standard project, and defaults to no. Answering yes in an update adds
+the files and the dependency, and the Relock uv migration adds cyclopts to `uv.lock`.
+
 ## `publish_to_pypi`: Yes / No
 
 Yes publishes the package to PyPI on each release, and a development build of each push to

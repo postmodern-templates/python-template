@@ -142,6 +142,13 @@ Validation tests on each Python version that `pyproject.toml`'s classifiers list
 Language :: Python :: 3.X`), as `mise run test-all` does locally, so code must run on the
 oldest of them. Monthly Maintenance's PR keeps those classifiers to the versions python.org
 maintains, and `requires-python`'s lower bound at the oldest; don't edit either by hand.
+{%- if cli %}
+
+The command-line interface is in `src/{{ package_import_name }}/cli.py`, built with cyclopts: add a
+command as a function decorated with `@app.command`, with type-annotated parameters and a
+docstring with an `Args:` section, which cyclopts turns into its options and help. Test it by
+calling `app([...], result_action="return_value")`, which returns instead of exiting.
+{%- endif %}
 {%- endif %}
 
 ## Managed files

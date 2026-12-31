@@ -858,6 +858,13 @@ package_import_name:
   default: "{{ package_name | default('') | lower | regex_replace('[-_.]+', '_') }}"
   when: false
 
+cli:
+  type: bool
+  help: |-
+    Add a command-line interface, built with cyclopts, that installs as the `{{ package_name | lower | regex_replace('[-_.]+', '-') }}` command?
+  default: false
+  when: "{{ project_type | default('Standard') == 'Standard' }}"
+
 # PyPI and TestPyPI are public indexes, and GitHub Actions publishes to them, so only a
 # public GitHub project that publishes releases is asked. The default repeats `when:`,
 # since a question that isn't asked takes its default.

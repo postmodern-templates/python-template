@@ -84,6 +84,23 @@ Run any of these with `mise run <task>`.
 | `integration-test-key-vault-cleanup-gh` | Deletes every Key Vault integration-test repo, and the Azure resources and secrets its runs created |
 {%- endif %}
 {%- endif %}
+{%- if cli %}
+
+## Command-Line Interface
+
+`src/{{ package_import_name }}/cli.py` defines the `{{ package_name | lower | regex_replace('[-_.]+', '-') }}` command with
+[cyclopts](https://cyclopts.readthedocs.io/), which reads each command's options from its
+function's signature and its help from the docstring. Add a command with `@app.command`. To
+run it from the clone:
+
+```sh
+uv run {{ package_name | lower | regex_replace('[-_.]+', '-') }} --help
+```
+
+Installing the package puts the command on `PATH`, and `python -m {{ package_import_name }}`
+runs it too. `tests/test_cli.py` calls `app` with `result_action="return_value"`, so a
+command returns instead of exiting the test.
+{%- endif %}
 
 ## Adding a Dependency or Tool
 

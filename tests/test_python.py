@@ -431,6 +431,32 @@ def test_pypi_publishing(rendered, answers):
     }
 
 
+@pytest.mark.parametrize("answers", rendered_params(_is_standard))
+def test_cli_layout(rendered, answers):
+    """A CLI project gets cyclopts, a command named for the package, and its tests.
+
+    The command takes the package's normalized name, and `python -m` runs it too. A
+    project without one has no runtime dependencies.
+    """
+    package, module = _names(answers)
+    project = tomllib.loads((rendered / "pyproject.toml").read_text("utf-8"))
+    files = [
+        rendered / "src" / module / "cli.py",
+        rendered / "src" / module / "__main__.py",
+        rendered / "tests" / "test_cli.py",
+    ]
+    if not answers.get("cli"):
+        assert project["project"]["dependencies"] == []  # noqa: S101
+        assert "scripts" not in project["project"]  # noqa: S101
+        assert not any(f.exists() for f in files)  # noqa: S101
+        return
+    assert all(f.is_file() for f in files)  # noqa: S101
+    dependencies = project["project"]["dependencies"]
+    assert [d for d in dependencies if d.startswith("cyclopts")]  # noqa: S101
+    command = re.sub(r"[-_.]+", "-", package.lower())
+    assert project["project"]["scripts"] == {command: f"{module}.cli:app"}  # noqa: S101
+
+
 STARTER_ENTRY = "github-standard-private-none-docs-site-stable"
 
 
@@ -440,9 +466,9 @@ def test_starter_project_passes_its_checks(
 ):
     """The starter package locks, passes its tests and ty, and lists its Pythons.
 
-    Its uv.lock also has to match Knope's regex. This entry has a package name of its
-    own and code coverage, so the lock, the import name, and the coverage options all
-    get exercised.
+    Its uv.lock also has to match Knope's regex, and its command has to run. This entry
+    has a package name of its own, code coverage, and a CLI, so the lock, the import
+    name, the coverage options, and the installed command all get exercised.
     """
     # This suite's own pytest options would reach the project's pytest, and the
     # project's mise.toml has uv run its Python on mise's pin.
@@ -462,6 +488,11 @@ def test_starter_project_passes_its_checks(
             f"{' '.join(command[1:])} failed:\n{result.stdout}\n{result.stderr}"
         )
     assert (project / "coverage.xml").is_file()  # noqa: S101
+    package, module = _names(answers)
+    command = re.sub(r"[-_.]+", "-", package.lower())
+    for cli in ([command], ["python", "-m", module]):
+        result = _run([uv, "run", "--locked", *cli, "hello"], cwd=project)
+        assert result.stdout == "Hello, world!\n", result.stderr  # noqa: S101
 
     script = [sys.executable, "scripts/python_versions.py"]
     updated = _run([*script, "--update"], cwd=project)
